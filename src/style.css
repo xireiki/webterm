@@ -173,3 +173,90 @@ body {
 .pane .xterm-viewport {
   background: transparent !important;
 }
+
+#boot {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--bg);
+  transition: opacity 0.3s ease;
+}
+
+#boot.done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boot-gauge {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+.boot-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.boot-ring.spin {
+  animation: boot-spin 1s linear infinite;
+}
+
+.boot-track,
+.boot-fill {
+  fill: none;
+  stroke-width: 5;
+}
+
+.boot-track {
+  stroke: var(--border);
+}
+
+.boot-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 163.36;
+  stroke-dashoffset: 163.36;
+  transition: stroke-dashoffset 0.2s ease;
+}
+
+.boot-ring.spin .boot-fill {
+  stroke-dasharray: 40 163.36;
+  stroke-dashoffset: 0;
+  transition: none;
+}
+
+.boot-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.boot-text {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+#boot.error .boot-text {
+  color: #ff6b6b;
+}
+
+@keyframes boot-spin {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}

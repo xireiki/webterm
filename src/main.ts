@@ -7,6 +7,12 @@ const tabsEl = document.querySelector<HTMLElement>("#tabs")!;
 const panesEl = document.querySelector<HTMLElement>("#terminals")!;
 const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const statusEl = document.querySelector<HTMLElement>("#status")!;
+const bootEl = document.querySelector<HTMLElement>("#boot")!;
+const bootRing = bootEl.querySelector<SVGSVGElement>(".boot-ring")!;
+const bootFill = bootEl.querySelector<SVGCircleElement>(".boot-fill")!;
+const bootPct = bootEl.querySelector<HTMLElement>(".boot-pct")!;
+const bootText = bootEl.querySelector<HTMLElement>(".boot-text")!;
+const RING_LEN = 2 * Math.PI * 26;
 
 interface Tab {
   id: number;
@@ -188,25 +194,40 @@ newTabBtn.addEventListener("click", () => {
   void createTab();
 });
 
+function setBoot(pct: number | null, text: string): void {
+  bootText.textContent = text;
+  bootRing.classList.toggle("spin", pct === null);
+  bootPct.textContent = pct === null ? "" : `${Math.round(pct)}%`;
+  bootFill.style.strokeDashoffset = pct === null ? "0" : `${RING_LEN * (1 - pct / 100)}`;
+}
+
 function describeProgress(p: BootProgress): void {
   switch (p.stage) {
+    case "worker":
+      setBoot(0, "starting worker…");
+      break;
     case "download":
-      setStatus(p.total ? `downloading kernel ${Math.round((p.loaded / p.total) * 100)}%` : `downloading kernel ${p.loaded} B`);
+      if (p.total) {
+        const ratio = p.loaded / p.total;
+        setBoot(ratio * 55, `downloading kernel ${Math.round(ratio * 100)}%`);
+      } else {
+        setBoot(null, `downloading kernel ${p.loaded} B`);
+      }
       break;
     case "compile":
-      setStatus("compiling kernel…");
+      setBoot(60, "compiling kernel…");
       break;
     case "compiled":
-      setStatus("starting kernel…");
+      setBoot(65, "starting kernel…");
       break;
     case "memory":
-      setStatus("allocating memory…");
+      setBoot(75, "allocating memory…");
       break;
     case "instantiate":
-      setStatus("instantiating kernel…");
+      setBoot(90, "instantiating kernel…");
       break;
     case "start":
-      setStatus("booting alpine…");
+      setBoot(97, "booting alpine…");
       break;
     default:
       break;
@@ -233,10 +254,16 @@ async function boot(): Promise<void> {
       '<path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
       "</svg>";
     newTabBtn.disabled = false;
+    setBoot(100, "alpine ready");
+    bootEl.classList.add("done");
+    setTimeout(() => bootEl.remove(), 350);
     await createTab();
   } catch (err) {
     console.error(err);
-    setStatus(`boot failed: ${(err as Error).message}`);
+    const msg = `boot failed: ${(err as Error).message}`;
+    setBoot(0, msg);
+    bootEl.classList.add("error");
+    setStatus(msg);
   }
 }
 
