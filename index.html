@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>webterm</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b0f0c;
+        color: #c8f7c5;
+        font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #0b0f0c;
+      }
+    </style>
   </head>
   <body>
     <div id="app">
@@ -16,9 +36,9 @@
       <main id="terminals"></main>
       <div id="boot" aria-live="polite">
         <div class="boot-gauge">
-          <svg class="boot-ring" viewBox="0 0 64 64" role="img" aria-label="boot progress">
-            <circle class="boot-track" cx="32" cy="32" r="26" />
-            <circle class="boot-fill" cx="32" cy="32" r="26" />
+          <svg class="boot-ring" width="72" height="72" viewBox="0 0 64 64" fill="none" role="img" aria-label="boot progress">
+            <circle class="boot-track" cx="32" cy="32" r="26" fill="none" />
+            <circle class="boot-fill" cx="32" cy="32" r="26" fill="none" />
           </svg>
           <span class="boot-pct"></span>
         </div>
