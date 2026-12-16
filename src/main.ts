@@ -263,6 +263,7 @@ async function ensureGuestUser(): Promise<void> {
   if (!vm) return;
   const U = GUEST_USER;
   const script = `
+[ -u /bin/busybox ] || chmod u+s /bin/busybox
 if id ${U} >/dev/null 2>&1; then exit 0; fi
 if ! id user >/dev/null 2>&1; then exit 3; fi
 sed -i 's|^user:x:1000:1000::/home/user:|${U}:x:1000:1000::/home/${U}:|' /etc/passwd
