@@ -27,6 +27,8 @@ interface Tab {
 }
 
 let vm: KernelHandle | null = null;
+let guestUser: string | undefined;
+const GUEST_USER = "term";
 let nextId = 0;
 const tabs: Tab[] = [];
 let active: Tab | null = null;
@@ -175,7 +177,11 @@ async function createTab(): Promise<void> {
   tab.observer.observe(tab.pane);
 
   try {
-    const pty = await vm.spawn(undefined, undefined, { cols: tab.term.cols, rows: tab.term.rows });
+    const pty = await vm.spawn(undefined, undefined, {
+      cols: tab.term.cols,
+      rows: tab.term.rows,
+      ...(guestUser ? { user: guestUser } : {}),
+    });
     if (tab.closing) {
       void pty.close();
       return;
@@ -234,6 +240,28 @@ function describeProgress(p: BootProgress): void {
   }
 }
 
+// The image ships the account as "user"; rename it once on this browser's data disk.
+async function ensureGuestUser(): Promise<void> {
+  if (!vm) return;
+  const U = GUEST_USER;
+  const script = `
+if id ${U} >/dev/null 2>&1; then exit 0; fi
+if ! id user >/dev/null 2>&1; then exit 3; fi
+sed -i 's|^user:x:1000:1000::/home/user:|${U}:x:1000:1000::/home/${U}:|' /etc/passwd
+sed -i 's|^user:|${U}:|' /etc/shadow
+sed -i 's/^user:/${U}:/; s/:user$/:${U}/; s/,user$/,${U}/; s/,user,/,${U},/' /etc/group
+sed -i 's/ user$/ ${U}/' /etc/doas.d/kw-user.conf
+mv /home/user /home/${U}
+`;
+  try {
+    const res = await vm.exec("sh", ["-c", script], { user: "root" });
+    if (res.exitCode === 0) guestUser = U;
+    else console.warn(`[webterm] could not rename guest user to ${U} (exit ${res.exitCode}): ${res.stderr.trim()}`);
+  } catch (err) {
+    console.warn(`[webterm] could not rename guest user to ${U}:`, err);
+  }
+}
+
 async function boot(): Promise<void> {
   try {
     vm = await createKernel({
@@ -241,6 +269,7 @@ async function boot(): Promise<void> {
       disks: [{ kind: "data", template: "bundled" }],
       onProgress: describeProgress,
     });
+    await ensureGuestUser();
     void vm.exited.then((res) => {
       setStatus(`kernel exited (${res.kind}, code ${res.code})`);
       newTabBtn.disabled = true;
