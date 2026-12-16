@@ -141,7 +141,8 @@ body {
   flex: none;
 }
 
-.status-disk {
+.status-disk,
+.status-wisp {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -156,17 +157,20 @@ body {
   flex: none;
 }
 
-.status-disk:hover:not(:disabled) {
+.status-disk:hover:not(:disabled),
+.status-wisp:hover:not(:disabled) {
   background: var(--accent);
   color: var(--bg);
 }
 
-.status-disk:disabled {
+.status-disk:disabled,
+.status-wisp:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-.status-disk svg {
+.status-disk svg,
+.status-wisp svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -229,7 +233,8 @@ body {
 }
 
 #file-manager,
-#fm-op {
+#fm-op,
+#wisp-op {
   color: var(--fg);
   background: var(--panel);
   border: 1px solid var(--border);
@@ -246,11 +251,13 @@ body {
 }
 
 #file-manager::backdrop,
-#fm-op::backdrop {
+#fm-op::backdrop,
+#wisp-op::backdrop {
   background: rgba(0, 0, 0, 0.65);
 }
 
-#fm-op {
+#fm-op,
+#wisp-op {
   width: min(560px, 92vw);
   max-width: none;
   max-height: 88vh;

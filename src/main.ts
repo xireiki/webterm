@@ -17,6 +17,68 @@ const bootText = bootEl.querySelector<HTMLElement>(".boot-text")!;
 const RING_LEN = 2 * Math.PI * 26;
 const RELEASE_REPO = "pithings/unkernel";
 const GH_PROXY = "https://gh-proxy.org/";
+const DEFAULT_WISP_SERVERS = ["wss://wisp.mercurywork.shop/", "wss://wisp.unkernel.dev:6680/"];
+const WISP_STORAGE_KEY = "webterm.wisp";
+
+function loadWispServers(): string[] {
+  try {
+    const saved = localStorage.getItem(WISP_STORAGE_KEY);
+    const list = saved?.split(/\s+/).filter(Boolean) ?? [];
+    if (list.length) return list;
+  } catch {}
+  return DEFAULT_WISP_SERVERS;
+}
+
+function openWispDialog(): void {
+  const dialog = document.querySelector<HTMLDialogElement>("#wisp-op")!;
+  const form = document.createElement("form");
+  form.className = "fm-form";
+  const title = document.createElement("h3");
+  title.textContent = "Wisp 代理";
+  const hint = document.createElement("p");
+  hint.className = "fm-hint";
+  hint.textContent = "每行一个地址，留空恢复默认。保存后页面会重新加载以重启内核。";
+  const field = document.createElement("label");
+  field.className = "fm-field";
+  const label = document.createElement("span");
+  label.textContent = "服务器地址";
+  const input = document.createElement("textarea");
+  input.value = loadWispServers().join("\n");
+  input.spellcheck = false;
+  field.append(label, input);
+  const error = document.createElement("p");
+  error.className = "fm-form-error";
+  const actions = document.createElement("div");
+  actions.className = "fm-form-actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "取消";
+  cancel.addEventListener("click", () => dialog.close());
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.className = "primary";
+  save.textContent = "保存";
+  actions.append(cancel, save);
+  form.append(title, hint, field, error, actions);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const servers = input.value.split(/[\s,]+/).filter(Boolean);
+    for (const s of servers) {
+      try {
+        const u = new URL(s);
+        if (u.protocol !== "ws:" && u.protocol !== "wss:") throw new Error();
+      } catch {
+        error.textContent = `无效的 Wisp 地址: ${s}`;
+        return;
+      }
+    }
+    if (servers.length) localStorage.setItem(WISP_STORAGE_KEY, servers.join("\n"));
+    else localStorage.removeItem(WISP_STORAGE_KEY);
+    location.reload();
+  });
+  dialog.replaceChildren(form);
+  dialog.showModal();
+}
 
 async function resolveDistroUrl(): Promise<string> {
   const res = await fetch(`${GH_PROXY}https://api.github.com/repos/${RELEASE_REPO}/releases/latest`, {
@@ -303,6 +365,7 @@ async function boot(): Promise<void> {
     vm = await createKernel({
       distro: await resolveDistroUrl(),
       disks: [{ kind: "data", template: "bundled" }],
+      net: { kind: "net", backend: { kind: "wisp", servers: loadWispServers() } },
       onProgress: describeProgress,
     });
     await ensureGuestUser();
@@ -313,11 +376,19 @@ async function boot(): Promise<void> {
     statusEl.removeAttribute("title");
     statusEl.innerHTML =
       '<span class="status-dot" title="alpine ready"></span>' +
+      '<button class="status-wisp" type="button" aria-label="Wisp servers">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true">' +
+      '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
+      '<path d="M2 8h12M8 2c2 1.8 2.8 3.8 2.8 6S10 12.2 8 14M8 2c-2 1.8-2.8 3.8-2.8 6S6 12.2 8 14" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
+      "</svg></button>" +
       '<button class="status-disk" type="button" title="disk persisted" aria-label="Browse disk files">' +
       '<svg viewBox="0 0 16 16" aria-hidden="true">' +
       '<rect x="1.5" y="1.5" width="13" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
       '<path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
       "</svg></button>";
+    const wispBtn = statusEl.querySelector<HTMLButtonElement>(".status-wisp")!;
+    wispBtn.title = `Wisp: ${loadWispServers().join(", ")}`;
+    wispBtn.addEventListener("click", openWispDialog);
     statusEl.querySelector<HTMLButtonElement>(".status-disk")!.addEventListener("click", () => {
       if (vm) void openDiskBrowser(vm, `/home/${guestUser ?? "user"}`);
     });
