@@ -39,6 +39,52 @@
         </button>
       </header>
       <main id="terminals"></main>
+      <dialog id="file-manager" aria-label="Disk files">
+        <div class="fm-shell">
+          <header class="fm-head">
+            <div class="fm-nav">
+              <button id="fm-up" type="button" title="Up">↑</button>
+              <div id="fm-path" class="fm-path"></div>
+              <button id="fm-refresh" type="button" title="Refresh">↻</button>
+              <button id="fm-newdir" type="button" title="New folder">新建</button>
+              <label class="fm-btn" title="Upload files">上传<input id="fm-upload" type="file" multiple hidden /></label>
+              <button id="fm-close" type="button" title="Close">×</button>
+            </div>
+            <div id="fm-actions" class="fm-actions">
+              <button type="button" data-op="open">打开</button>
+              <button type="button" data-op="edit">编辑</button>
+              <button type="button" data-op="download">下载</button>
+              <button type="button" data-op="rename">重命名</button>
+              <button type="button" data-op="chmod">权限</button>
+              <button type="button" data-op="chown">所有者</button>
+              <button type="button" data-op="acl">ACL</button>
+              <button type="button" data-op="attrs">属性</button>
+              <button type="button" data-op="delete">删除</button>
+            </div>
+          </header>
+          <div class="fm-main">
+            <div class="fm-list-wrap">
+              <table class="fm-table">
+                <thead>
+                  <tr><th>名称</th><th>大小</th><th>权限</th><th>所有者</th><th>修改时间</th></tr>
+                </thead>
+                <tbody id="fm-rows"></tbody>
+              </table>
+            </div>
+            <section class="fm-preview">
+              <div class="fm-preview-head"><span id="fm-preview-title">预览</span></div>
+              <pre id="fm-preview-body">选择一个文本文件预览</pre>
+              <textarea id="fm-editor" spellcheck="false" hidden></textarea>
+              <div id="fm-editor-actions" class="fm-editor-actions" hidden>
+                <button id="fm-save" type="button">保存</button>
+                <button id="fm-cancel-edit" type="button">取消</button>
+              </div>
+            </section>
+          </div>
+          <div id="fm-msg" class="fm-msg"></div>
+        </div>
+      </dialog>
+      <dialog id="fm-op" aria-label="File operation"></dialog>
       <div id="boot" aria-live="polite">
         <div class="boot-gauge">
           <svg class="boot-ring" width="72" height="72" viewBox="0 0 64 64" fill="none" role="img" aria-label="boot progress">

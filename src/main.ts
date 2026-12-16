@@ -1,6 +1,7 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { createKernel, resetDataDisk, type BootProgress, type KernelHandle, type Pty } from "unkernel";
+import { openDiskBrowser } from "./files";
 import "./style.css";
 
 const tabsEl = document.querySelector<HTMLElement>("#tabs")!;
@@ -294,10 +295,14 @@ async function boot(): Promise<void> {
     statusEl.removeAttribute("title");
     statusEl.innerHTML =
       '<span class="status-dot" title="alpine ready"></span>' +
-      '<svg class="status-disk" viewBox="0 0 16 16" aria-label="disk persisted" role="img" title="disk persisted">' +
+      '<button class="status-disk" type="button" title="disk persisted" aria-label="Browse disk files">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true">' +
       '<rect x="1.5" y="1.5" width="13" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
       '<path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
-      "</svg>";
+      "</svg></button>";
+    statusEl.querySelector<HTMLButtonElement>(".status-disk")!.addEventListener("click", () => {
+      if (vm) void openDiskBrowser(vm, `/home/${guestUser ?? "user"}`);
+    });
     newTabBtn.disabled = false;
     clearDataBtn.disabled = false;
     setBoot(100, "alpine ready");
