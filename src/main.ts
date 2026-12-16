@@ -263,14 +263,19 @@ async function ensureGuestUser(): Promise<void> {
   if (!vm) return;
   const U = GUEST_USER;
   const script = `
+if [ -e /etc/.term ]; then exit 0; fi
+set -e
 [ -u /bin/busybox ] || chmod u+s /bin/busybox
-if id ${U} >/dev/null 2>&1; then exit 0; fi
-if ! id user >/dev/null 2>&1; then exit 3; fi
-sed -i 's|^user:x:1000:1000::/home/user:|${U}:x:1000:1000::/home/${U}:|' /etc/passwd
-sed -i 's|^user:|${U}:|' /etc/shadow
-sed -i 's/^user:/${U}:/; s/:user$/:${U}/; s/,user$/,${U}/; s/,user,/,${U},/' /etc/group
-sed -i 's/ user$/ ${U}/' /etc/doas.d/kw-user.conf
-mv /home/user /home/${U}
+if ! id ${U} >/dev/null 2>&1; then
+  if ! id user >/dev/null 2>&1; then exit 3; fi
+  sed -i 's|^user:x:1000:1000::/home/user:|${U}:x:1000:1000::/home/${U}:|' /etc/passwd
+  sed -i 's|^user:|${U}:|' /etc/shadow
+  sed -i 's/^user:/${U}:/; s/:user$/:${U}/; s/,user$/,${U}/; s/,user,/,${U},/' /etc/group
+  sed -i 's/ user$/ ${U}/' /etc/doas.d/kw-user.conf
+  mv /home/user /home/${U}
+fi
+printf 'root:${U}\\n${U}:${U}\\n' | chpasswd
+touch /etc/.term
 `;
   try {
     const res = await vm.exec("sh", ["-c", script], { user: "root" });
