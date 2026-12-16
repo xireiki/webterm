@@ -1,12 +1,13 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
-import { createKernel, type BootProgress, type KernelHandle, type Pty } from "unkernel";
+import { createKernel, resetDataDisk, type BootProgress, type KernelHandle, type Pty } from "unkernel";
 import "./style.css";
 
 const tabsEl = document.querySelector<HTMLElement>("#tabs")!;
 const panesEl = document.querySelector<HTMLElement>("#terminals")!;
 const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const statusEl = document.querySelector<HTMLElement>("#status")!;
+const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const bootEl = document.querySelector<HTMLElement>("#boot")!;
 const bootRing = bootEl.querySelector<SVGSVGElement>(".boot-ring")!;
 const bootFill = bootEl.querySelector<SVGCircleElement>(".boot-fill")!;
@@ -200,6 +201,22 @@ newTabBtn.addEventListener("click", () => {
   void createTab();
 });
 
+clearDataBtn.addEventListener("click", () => {
+  if (!confirm("Clear terminal data? Saved files and changes in the terminal disk will be deleted, and the page will reload.")) return;
+  clearDataBtn.disabled = true;
+  void (async () => {
+    try {
+      await vm?.stop();
+      await resetDataDisk();
+      location.reload();
+    } catch (err) {
+      console.error(err);
+      setStatus(`failed to clear data: ${(err as Error).message}`);
+      clearDataBtn.disabled = false;
+    }
+  })();
+});
+
 function setBoot(pct: number | null, text: string): void {
   bootText.textContent = text;
   bootRing.classList.toggle("spin", pct === null);
@@ -283,6 +300,7 @@ async function boot(): Promise<void> {
       '<path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
       "</svg>";
     newTabBtn.disabled = false;
+    clearDataBtn.disabled = false;
     setBoot(100, "alpine ready");
     bootEl.classList.add("done");
     setTimeout(() => bootEl.remove(), 350);

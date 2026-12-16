@@ -148,6 +148,36 @@ body {
   flex: none;
 }
 
+#clear-data {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ff6b6b;
+  color: var(--bg);
+  cursor: pointer;
+  flex: none;
+}
+
+#clear-data:hover:not(:disabled) {
+  background: #ff8f8f;
+}
+
+#clear-data:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#clear-data svg {
+  width: 13px;
+  height: 13px;
+}
+
 #terminals {
   position: relative;
   flex: 1;
