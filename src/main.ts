@@ -15,6 +15,18 @@ const bootFill = bootEl.querySelector<SVGCircleElement>(".boot-fill")!;
 const bootPct = bootEl.querySelector<HTMLElement>(".boot-pct")!;
 const bootText = bootEl.querySelector<HTMLElement>(".boot-text")!;
 const RING_LEN = 2 * Math.PI * 26;
+const RELEASE_REPO = "pithings/unkernel";
+const GH_PROXY = "https://gh-proxy.org/";
+
+async function resolveDistroUrl(): Promise<string> {
+  const res = await fetch(`${GH_PROXY}https://api.github.com/repos/${RELEASE_REPO}/releases/latest`, {
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`failed to resolve latest unkernel release (${res.status})`);
+  const { tag_name } = (await res.json()) as { tag_name?: unknown };
+  if (typeof tag_name !== "string" || !tag_name) throw new Error("latest unkernel release has no tag");
+  return `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag_name)}/alpine.erofs`;
+}
 
 interface Tab {
   id: number;
@@ -289,7 +301,7 @@ touch /etc/.term
 async function boot(): Promise<void> {
   try {
     vm = await createKernel({
-      distro: "/distros/alpine.erofs",
+      distro: await resolveDistroUrl(),
       disks: [{ kind: "data", template: "bundled" }],
       onProgress: describeProgress,
     });

@@ -59,7 +59,6 @@ src/main.ts       内核启动、终端标签页、状态栏
 src/files.ts      图形化文件管理器
 src/style.css     界面样式
 public/
-  distros/        Alpine 镜像（alpine.erofs）
   kwfs            ACL 辅助程序（由 tools/kwfs.c 构建）
 tools/kwfs.c      getxattr / setxattr / removexattr 辅助工具源码
 ```
@@ -69,3 +68,5 @@ tools/kwfs.c      getxattr / setxattr / removexattr 辅助工具源码
 终端数据盘以数据磁盘形式持久化在浏览器的 IndexedDB 中，仅保存在当前浏览器。清除浏览器站点数据或使用页面中的清除数据按钮都会丢失终端磁盘内容。
 
 `public/kwfs` 由 `tools/kwfs.c` 编译，用于在 guest 内读写扩展属性，以支持文件管理器中的 ACL 功能。
+
+Alpine 镜像不随仓库分发，页面启动时通过 `https://gh-proxy.org` 从 [unkernel](https://github.com/pithings/unkernel) 最新 release 下载。
