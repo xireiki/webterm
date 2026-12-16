@@ -224,7 +224,14 @@ async function boot(): Promise<void> {
       setStatus(`kernel exited (${res.kind}, code ${res.code})`);
       newTabBtn.disabled = true;
     });
-    setStatus("alpine ready · disk persisted");
+    statusEl.removeAttribute("title");
+    statusEl.innerHTML =
+      '<span class="status-dot" title="alpine ready"></span>' +
+      '<svg class="status-disk" viewBox="0 0 16 16" aria-label="disk persisted" role="img">' +
+      '<title>disk persisted</title>' +
+      '<rect x="1.5" y="1.5" width="13" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
+      '<path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
+      "</svg>";
     newTabBtn.disabled = false;
     await createTab();
   } catch (err) {

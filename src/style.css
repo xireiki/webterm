@@ -126,6 +126,28 @@ body {
   max-width: 40vw;
 }
 
+#status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  flex: none;
+}
+
+.status-disk {
+  width: 14px;
+  height: 14px;
+  color: var(--dim);
+  flex: none;
+}
+
 #terminals {
   position: relative;
   flex: 1;
