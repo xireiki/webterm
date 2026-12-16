@@ -1,0 +1,153 @@
+@import "@xterm/xterm/css/xterm.css";
+
+:root {
+  --bg: #0b0f0c;
+  --panel: #111612;
+  --border: #2a3a2d;
+  --fg: #c8f7c5;
+  --dim: #6f8f73;
+  --accent: #5dff7a;
+  --font: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--border);
+}
+
+#topbar {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 4px 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  user-select: none;
+}
+
+.brand {
+  color: var(--accent);
+  font-weight: 700;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+
+#tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  white-space: nowrap;
+  font: inherit;
+}
+
+.tab:hover {
+  color: var(--fg);
+  border-color: var(--dim);
+}
+
+.tab.active {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.tab .close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  opacity: 0.6;
+  padding: 0 2px;
+}
+
+.tab .close:hover {
+  opacity: 1;
+}
+
+#new-tab {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 2px 10px;
+}
+
+#new-tab:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
+
+#new-tab:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#status {
+  margin-left: auto;
+  align-self: center;
+  color: var(--dim);
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40vw;
+}
+
+#terminals {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.pane {
+  position: absolute;
+  inset: 0;
+  padding: 6px;
+  display: none;
+}
+
+.pane.active {
+  display: block;
+}
+
+.pane .xterm {
+  height: 100%;
+}
+
+.pane .xterm-viewport {
+  background: transparent !important;
+}
