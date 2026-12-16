@@ -217,13 +217,14 @@ async function boot(): Promise<void> {
   try {
     vm = await createKernel({
       distro: "/distros/alpine.erofs",
+      disks: [{ kind: "data", template: "bundled" }],
       onProgress: describeProgress,
     });
     void vm.exited.then((res) => {
       setStatus(`kernel exited (${res.kind}, code ${res.code})`);
       newTabBtn.disabled = true;
     });
-    setStatus("alpine ready");
+    setStatus("alpine ready · disk persisted");
     newTabBtn.disabled = false;
     await createTab();
   } catch (err) {
