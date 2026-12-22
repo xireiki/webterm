@@ -6,6 +6,7 @@
 
 - 浏览器内启动 Alpine 内核，提供完整的 shell 环境
 - 多终端标签页，支持新建、切换、关闭
+- 移动端底部显示快捷按键
 - 终端可访问外部网络（经 Wisp 代理，默认 `wss://wisp.mercurywork.shop/` 和 `wss://wisp.unkernel.dev:6680/`，点击状态栏地球图标可自定义，保存在浏览器 localStorage）
 - 数据盘持久化到浏览器 IndexedDB，刷新后保留文件与修改
 - 一键清除终端数据并重置磁盘
@@ -51,6 +52,14 @@ pnpm typecheck
 - 点击顶栏的磁盘图标打开文件管理器，默认进入 `/home/term`。双击文件夹进入，双击文本文件进入编辑；选中文件后可预览、编辑、下载、重命名、修改权限/所有者/ACL/属性或删除，也可在顶部上传文件、新建文件夹、刷新或返回上级目录。
 - 文本框支持预览和编辑不超过 512 KiB 的文本文件。
 - 点击顶栏的垃圾桶图标可清除终端数据，将删除磁盘中保存的文件与修改并重新加载页面，无法恢复。
+- 移动端底部显示 Termux 风格快捷按键，键位由 guest 内的 `~/.webterm/webterm.properties` 配置，格式与 Termux 的 `extra-keys` 相同：
+
+  ```
+  extra-keys = [['ESC','/','-','HOME','UP','END','PGUP'],
+                ['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]
+  ```
+
+  支持键名 `ESC` `TAB` `ENTER` `BACKSPACE` `HOME` `END` `PGUP` `PGDN` `UP` `DOWN` `LEFT` `RIGHT`、修饰键 `CTRL` `ALT` 及任意单字符，字符串可用单引号或双引号，`#` 开头为注释，`extra-keys` 可跨多行书写，未知属性忽略；未配置时使用默认键位。点击顶栏键盘图标可编辑并立即生效，在终端或文件管理器中修改后刷新页面生效。
 
 ## 目录结构
 

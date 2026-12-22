@@ -2,6 +2,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { createKernel, resetDataDisk, type BootProgress, type KernelHandle, type Pty } from "unkernel";
 import { openDiskBrowser } from "./files";
+import { DEFAULT_CONFIG, initShortcutBar } from "./keys";
 import "./style.css";
 
 const tabsEl = document.querySelector<HTMLElement>("#tabs")!;
@@ -9,6 +10,7 @@ const panesEl = document.querySelector<HTMLElement>("#terminals")!;
 const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const statusEl = document.querySelector<HTMLElement>("#status")!;
 const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
+const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
 const bootEl = document.querySelector<HTMLElement>("#boot")!;
 const bootRing = bootEl.querySelector<SVGSVGElement>(".boot-ring")!;
 const bootFill = bootEl.querySelector<SVGCircleElement>(".boot-fill")!;
@@ -360,6 +362,26 @@ touch /etc/.term
   }
 }
 
+const KEYS_CONFIG_PATH = (user: string) => `/home/${user}/.webterm/webterm.properties`;
+
+async function loadKeysConfig(): Promise<string | null> {
+  if (!vm) return null;
+  const res = await vm.exec("cat", [KEYS_CONFIG_PATH(guestUser ?? "user")], { user: "root" });
+  return res.exitCode === 0 ? res.stdout : null;
+}
+
+async function saveKeysConfig(text: string): Promise<void> {
+  if (!vm) throw new Error("kernel not running");
+  const u = guestUser ?? "user";
+  const path = KEYS_CONFIG_PATH(u);
+  const res = await vm.exec(
+    "sh",
+    ["-c", 'mkdir -p "$(dirname "$1")" && cat > "$1" && chown -R "$2:$2" "$(dirname "$1")"', "sh", path, u],
+    { user: "root", input: text },
+  );
+  if (res.exitCode !== 0) throw new Error(res.stderr.trim() || `failed to write ${path}`);
+}
+
 async function boot(): Promise<void> {
   try {
     vm = await createKernel({
@@ -369,6 +391,11 @@ async function boot(): Promise<void> {
       onProgress: describeProgress,
     });
     await ensureGuestUser();
+    try {
+      if ((await loadKeysConfig()) === null) await saveKeysConfig(DEFAULT_CONFIG);
+    } catch (err) {
+      console.warn("[webterm] could not initialize ~/.webterm/webterm.properties:", err);
+    }
     void vm.exited.then((res) => {
       setStatus(`kernel exited (${res.kind}, code ${res.code})`);
       newTabBtn.disabled = true;
@@ -394,6 +421,7 @@ async function boot(): Promise<void> {
     });
     newTabBtn.disabled = false;
     clearDataBtn.disabled = false;
+    keysBtn.disabled = false;
     setBoot(100, "alpine ready");
     bootEl.classList.add("done");
     setTimeout(() => bootEl.remove(), 350);
@@ -407,4 +435,11 @@ async function boot(): Promise<void> {
   }
 }
 
+initShortcutBar(
+  (data) => {
+    active?.term.input(data);
+    active?.term.focus();
+  },
+  { loadText: loadKeysConfig, saveText: saveKeysConfig },
+);
 void boot();

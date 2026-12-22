@@ -32,6 +32,12 @@
         <nav id="tabs"></nav>
         <button id="new-tab" title="New tab" disabled>+</button>
         <span id="status">booting…</span>
+        <button id="keys-btn" title="Shortcut keys" aria-label="Customize shortcut keys" disabled>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+            <rect x="1.5" y="3.5" width="13" height="9" rx="1" />
+            <path d="M4 6h1M7 6h1M10 6h1M5 8.5h1M8 8.5h1M11 8.5h1M4.5 10.5h7" />
+          </svg>
+        </button>
         <button id="clear-data" title="Clear terminal data" aria-label="Clear terminal data" disabled>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5" />
@@ -39,6 +45,7 @@
         </button>
       </header>
       <main id="terminals"></main>
+      <div id="extra-keys"></div>
       <dialog id="file-manager" aria-label="Disk files">
         <div class="fm-shell">
           <header class="fm-head">
@@ -86,6 +93,7 @@
       </dialog>
       <dialog id="fm-op" aria-label="File operation"></dialog>
       <dialog id="wisp-op" aria-label="Wisp servers"></dialog>
+      <dialog id="keys-op" aria-label="Shortcut keys"></dialog>
       <div id="boot" aria-live="polite">
         <div class="boot-gauge">
           <svg class="boot-ring" width="72" height="72" viewBox="0 0 64 64" fill="none" role="img" aria-label="boot progress">
