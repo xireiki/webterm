@@ -29,15 +29,11 @@ export function openUsbDialog(session: KernelSession): void {
   form.className = "fm-form";
   const body = document.createElement("div");
   body.className = "fm-form-fields";
-  const hint = document.createElement("p");
-  hint.className = "fm-hint";
-  hint.textContent =
-    "通过 WebUSB 将设备连接到 guest。需要 Chromium 系浏览器；HID、存储、音视频等受保护接口类不会透传，guest 内可用 lsusb、adb、/dev/ttyUSB0 等访问。";
   const message = document.createElement("p");
   message.className = "usb-msg";
   const list = document.createElement("div");
   list.className = "usb-list";
-  body.append(hint, message, list);
+  body.append(message, list);
 
   const actions = document.createElement("div");
   actions.className = "fm-form-actions";
@@ -48,7 +44,14 @@ export function openUsbDialog(session: KernelSession): void {
   connect.disabled = !!blocker || !usb;
   actions.append(connect);
 
-  form.append(createDialogHeader("USB 设备"), body, actions);
+  form.append(
+    createDialogHeader(
+      "USB 设备",
+      "通过 WebUSB 将设备连接到 guest。需要 Chromium 系浏览器；HID、存储、音视频等受保护接口类不会透传，guest 内可用 lsusb、adb、/dev/ttyUSB0 等访问。",
+    ),
+    body,
+    actions,
+  );
 
   const setMessage = (text: string, isError = false): void => {
     message.textContent = text;

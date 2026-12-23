@@ -317,11 +317,8 @@ async function openAclForm(entry: Entry): Promise<void> {
   ]);
   const body = document.createElement("div");
   body.className = "fm-form-fields";
-  const hint = document.createElement("p");
-  hint.className = "fm-hint";
-  hint.textContent = "每行格式：user::rwx、user:1000:r-x、group::r-x、group:1000:r-x、mask::rwx、other::r-x";
   const access = textAreaField("Access ACL", decodeAcl(accessBytes).join("\n"), "user::rwx\ngroup::r-x\nother::r--");
-  body.append(hint, access.wrap);
+  body.append(access.wrap);
   let def: { wrap: HTMLElement; input: HTMLTextAreaElement } | null = null;
   if (entry.type === "dir") {
     def = textAreaField("Default ACL（留空表示移除）", decodeAcl(defaultBytes).join("\n"), "user::rwx\ngroup::r-x\nother::r--");
@@ -339,7 +336,7 @@ async function openAclForm(entry: Entry): Promise<void> {
     }
     setMsg("已更新 ACL");
     await refresh();
-  });
+  }, "每行格式：user::rwx、user:1000:r-x、group::r-x、group:1000:r-x、mask::rwx、other::r-x");
 }
 
 async function openAttrsForm(entry: Entry): Promise<void> {

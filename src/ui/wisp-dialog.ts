@@ -11,9 +11,6 @@ import { currentTailscaleAuthURL, tailscaleStatusLines } from "./tailscale";
 
 export function openWispDialog(): void {
   const dialog = document.querySelector<HTMLDialogElement>("#wisp-op")!;
-  const hint = document.createElement("p");
-  hint.className = "fm-hint";
-  hint.textContent = "每行一个地址，留空恢复默认。保存后页面会重新加载以重启内核。";
   const wispField = textAreaField("Wisp 代理地址", loadWispServers().join("\n"));
 
   const title = document.createElement("h4");
@@ -66,7 +63,6 @@ export function openWispDialog(): void {
   const body = document.createElement("div");
   body.className = "fm-form-fields";
   body.append(
-    hint,
     wispField.wrap,
     title,
     tsHint,
@@ -105,5 +101,5 @@ export function openWispDialog(): void {
       },
     );
     location.reload();
-  });
+  }, "每行一个地址，留空恢复默认。保存后页面会重新加载以重启内核。");
 }

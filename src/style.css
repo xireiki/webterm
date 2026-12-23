@@ -468,6 +468,7 @@ body {
 #tailscale-op,
 #keys-op,
 #usb-op,
+#devices-op,
 #machine-op,
 #settings-op,
 #backup-op {
@@ -501,6 +502,7 @@ body {
 #tailscale-op::backdrop,
 #keys-op::backdrop,
 #usb-op::backdrop,
+#devices-op::backdrop,
 #machine-op::backdrop,
 #settings-op::backdrop,
 #backup-op::backdrop {
@@ -513,6 +515,7 @@ body {
 #tailscale-op,
 #keys-op,
 #usb-op,
+#devices-op,
 #machine-op {
   width: min(560px, 92vw);
   max-width: none;
@@ -773,6 +776,27 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+.dialog-head.has-hint {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.dialog-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dialog-hint {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .dialog-head h3 {
   margin: 0;
   font-size: 14px;
@@ -1017,9 +1041,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 14px 10px;
   color: var(--dim);
   font-size: 12px;
+}
+
+.device-status[hidden],
+.device-status-row[hidden] {
+  display: none;
 }
 
 .device-status-row {

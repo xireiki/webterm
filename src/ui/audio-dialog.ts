@@ -38,10 +38,6 @@ export function openAudioDialog(options: AudioDialogOptions): void {
   const body = document.createElement("div");
   body.className = "fm-form-fields";
 
-  const hint = document.createElement("p");
-  hint.className = "fm-hint";
-  hint.textContent = "修改立即生效并保存到当前浏览器。";
-
   const volume = Math.round(current.volume * 100);
   const field = sliderField("音量", { min: 0, max: 100, value: volume, output: `${volume}%` });
   field.input.setAttribute("aria-valuetext", `${volume}%`);
@@ -84,8 +80,8 @@ export function openAudioDialog(options: AudioDialogOptions): void {
     apply();
   });
 
-  body.append(hint, field.wrap, status);
-  form.append(createDialogHeader("音频设置"), body);
+  body.append(field.wrap, status);
+  form.append(createDialogHeader("音频设置", "修改立即生效并保存到当前浏览器。"), body);
   dialog.replaceChildren(form);
   bindDialog(dialog);
   dialog.showModal();

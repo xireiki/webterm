@@ -1,6 +1,6 @@
 const bound = new WeakSet<HTMLDialogElement>();
 
-export function createDialogHeader(title: string): HTMLElement {
+export function createDialogHeader(title: string, hint?: string): HTMLElement {
   const header = document.createElement("header");
   header.className = "dialog-head";
   const h = document.createElement("h3");
@@ -11,7 +11,18 @@ export function createDialogHeader(title: string): HTMLElement {
   close.title = "Close";
   close.setAttribute("aria-label", "Close");
   close.textContent = "×";
-  header.append(h, close);
+  if (!hint) {
+    header.append(h, close);
+    return header;
+  }
+  header.classList.add("has-hint");
+  const row = document.createElement("div");
+  row.className = "dialog-head-row";
+  row.append(h, close);
+  const p = document.createElement("p");
+  p.className = "dialog-hint";
+  p.textContent = hint;
+  header.append(row, p);
   return header;
 }
 

@@ -84,14 +84,10 @@ async function openKeysDialog(): Promise<void> {
       current = await storage.loadText();
     } catch {}
   }
-  const hint = document.createElement("p");
-  hint.className = "fm-hint";
-  hint.textContent =
-    "配置文件 ~/.webterm/webterm.properties，格式与 Termux extra-keys 相同：每行一个 key = value，# 开头为注释。保存后立即生效；在终端或文件管理器中编辑后刷新页面生效。";
   const field = textAreaField("~/.webterm/webterm.properties", current ?? DEFAULT_CONFIG);
   const body = document.createElement("div");
   body.className = "fm-form-fields";
-  body.append(hint, field.wrap);
+  body.append(field.wrap);
   openDialogForm(dialog, "快捷按键", body, "保存", async () => {
     const parsed = parseConfig(field.input.value);
     if (!parsed.ok) throw new Error(parsed.error);
@@ -103,7 +99,7 @@ async function openKeysDialog(): Promise<void> {
     }
     rows = parsed.rows;
     renderBar();
-  });
+  }, "配置文件 ~/.webterm/webterm.properties，格式与 Termux extra-keys 相同：每行一个 key = value，# 开头为注释。保存后立即生效；在终端或文件管理器中编辑后刷新页面生效。");
 }
 
 export function applyShortcutConfig(text: string): void {

@@ -8,6 +8,7 @@
 - 表单标签文字统一在左侧左对齐，数值等附加文字也放在左侧标签内；右侧只放控件，不显示文字，所有控件右对齐。
 - 禁用状态只让控件本身变灰（如降低透明度或灰度滤镜），标签文字颜色不能变灰。
 - 表单控件优先复用 `src/ui/form.ts` 中的 `textField`、`textAreaField`、`switchField`、`segmentedField`、`sliderField` 以及 `src/style.css` 中的现有样式类。
+- 对话框顶部的说明文字统一通过 `createDialogHeader(title, hint)` 的 `hint` 参数放在标题栏内标题下方，不要放在正文顶部。
 
 ## 目录与职责
 

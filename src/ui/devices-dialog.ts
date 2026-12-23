@@ -71,13 +71,12 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   if (dialog.open) return;
 
   const current: DeviceSettings = { ...options.settings };
-  const headers = createDialogHeader("设备");
+  const headers = createDialogHeader(
+    "设备",
+    "缺少的浏览器权限会在 guest 首次使用设备时请求。设备开关保存后页面会重新加载以重启内核。",
+  );
   const body = document.createElement("div");
   body.className = "fm-form-fields";
-
-  const hint = document.createElement("p");
-  hint.className = "fm-hint";
-  hint.textContent = "缺少的浏览器权限会在 guest 首次使用设备时请求。设备开关保存后页面会重新加载以重启内核。";
 
   const inputs = new Map<keyof DeviceSettings, HTMLInputElement>();
   for (const [key, label] of LABELS) {
@@ -108,6 +107,7 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   camRow.append(camText, camRetry);
 
   status.append(micRow, camRow);
+  body.append(status);
 
   const renderStatus = (): void => {
     const states = options.states();
@@ -119,6 +119,11 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
     camRetry.hidden = camState !== "denied" && camState !== "unavailable";
     micText.title = micState ?? "";
     camText.title = camState ?? "";
+    const showMic = !!micState && micState !== "idle" && micState !== "closed";
+    const showCam = !!camState && camState !== "idle" && camState !== "closed";
+    micRow.hidden = !showMic;
+    camRow.hidden = !showCam;
+    status.hidden = !showMic && !showCam;
   };
   renderStatus();
 
@@ -150,7 +155,7 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
 
   const form = document.createElement("div");
   form.className = "fm-form";
-  form.append(headers, body, hint, status, actions);
+  form.append(headers, body, actions);
   dialog.replaceChildren(form);
   bindDialog(dialog);
   dialog.showModal();

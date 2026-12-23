@@ -183,11 +183,12 @@ export function openDialogForm(
   body: HTMLElement,
   submitLabel: string,
   onSubmit: () => Promise<void>,
+  hint?: string,
 ): void {
   const form = document.createElement("form");
   form.className = "fm-form";
   form.method = "dialog";
-  const header = createDialogHeader(title);
+  const header = createDialogHeader(title, hint);
   const error = document.createElement("p");
   error.className = "fm-form-error";
   const actions = document.createElement("div");

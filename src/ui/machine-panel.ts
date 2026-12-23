@@ -64,10 +64,6 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   if (current.memoryMiB === autoMiB) current.memoryMiB = "auto";
   const stops = memoryStops(autoMiB);
 
-  const hint = document.createElement("p");
-  hint.className = "fm-hint";
-  hint.textContent = "保存在当前浏览器，保存后重新加载页面并重启内核。";
-
   const cpuField = segmentedField(
     "CPU 数量",
     Array.from({ length: CPU_MAX - CPU_MIN + 1 }, (_, i) => ({ label: String(CPU_MIN + i) })),
@@ -207,7 +203,6 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   const body = document.createElement("div");
   body.className = "fm-form-fields";
   body.append(
-    hint,
     cpuField.wrap,
     cpuHint,
     worker.wrap,
@@ -223,7 +218,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
 
   const form = document.createElement("div");
   form.className = "fm-form";
-  form.append(createDialogHeader("机器配置"), body, actions);
+  form.append(createDialogHeader("机器配置", "保存在当前浏览器，保存后重新加载页面并重启内核。"), body, actions);
 
   dialog.replaceChildren(form);
   bindDialog(dialog);
