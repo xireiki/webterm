@@ -182,12 +182,13 @@ export class TerminalTabs {
 
   async createTab(): Promise<void> {
     const id = this.nextId++;
+    await document.fonts.load('14px "Webterm Mono"').catch(() => {});
     const tab: Tab = {
       id,
       name: `Term #${id}`,
       term: new Terminal({
         cursorBlink: true,
-        fontFamily: 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace',
+        fontFamily: '"Webterm Mono", ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace',
         fontSize: 14,
         scrollback: 5000,
         theme: THEME,

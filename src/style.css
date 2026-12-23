@@ -1,5 +1,13 @@
 @import "@xterm/xterm/css/xterm.css";
 
+@font-face {
+  font-family: "Webterm Mono";
+  src: url("/fonts/JetBrainsMonoNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #0b0f0c;
   --panel: #111612;
