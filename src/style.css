@@ -755,6 +755,21 @@ body {
   color: #ff6b6b;
 }
 
+.boot-retry {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 14px;
+}
+
+.boot-retry:hover {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
+
 @keyframes boot-spin {
   from {
     transform: rotate(-90deg);

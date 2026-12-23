@@ -8,6 +8,21 @@ export class BootScreen {
   private readonly fill = this.el.querySelector<SVGCircleElement>(".boot-fill")!;
   private readonly pct = this.el.querySelector<HTMLElement>(".boot-pct")!;
   private readonly text = this.el.querySelector<HTMLElement>(".boot-text")!;
+  private readonly retry = document.createElement("button");
+
+  constructor(onRetry: () => void) {
+    this.retry.type = "button";
+    this.retry.className = "boot-retry";
+    this.retry.textContent = "重试";
+    this.retry.hidden = true;
+    this.retry.addEventListener("click", () => {
+      this.retry.hidden = true;
+      this.el.classList.remove("error");
+      this.set(0, "booting…");
+      onRetry();
+    });
+    this.el.append(this.retry);
+  }
 
   describe(p: BootProgress): void {
     switch (p.stage) {
@@ -51,6 +66,7 @@ export class BootScreen {
   fail(msg: string): void {
     this.set(0, msg);
     this.el.classList.add("error");
+    this.retry.hidden = false;
   }
 
   private set(pct: number | null, text: string): void {
