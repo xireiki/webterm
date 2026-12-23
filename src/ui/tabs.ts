@@ -1,0 +1,186 @@
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import type { KernelSession, Pty } from "../services/kernel";
+
+const THEME = {
+  background: "#0b0f0c",
+  foreground: "#c8f7c5",
+  cursor: "#5dff7a",
+  cursorAccent: "#0b0f0c",
+  selectionBackground: "#2a5a33",
+  black: "#0b0f0c",
+  red: "#ff6b6b",
+  green: "#5dff7a",
+  yellow: "#ffd866",
+  blue: "#6fb3ff",
+  magenta: "#d58bff",
+  cyan: "#5ff2e0",
+  white: "#c8f7c5",
+  brightBlack: "#4a5f4d",
+  brightRed: "#ff8f8f",
+  brightGreen: "#8dffa0",
+  brightYellow: "#ffe59a",
+  brightBlue: "#94c8ff",
+  brightMagenta: "#e7b0ff",
+  brightCyan: "#94fff2",
+  brightWhite: "#eaffea",
+};
+
+interface Tab {
+  id: number;
+  name: string;
+  term: Terminal;
+  fit: FitAddon;
+  pane: HTMLElement;
+  observer: ResizeObserver;
+  pty: Pty | null;
+  pending: string[];
+  closing: boolean;
+}
+
+export class TerminalTabs {
+  private readonly tabsEl = document.querySelector<HTMLElement>("#tabs")!;
+  private readonly panesEl = document.querySelector<HTMLElement>("#terminals")!;
+  private nextId = 0;
+  private tabs: Tab[] = [];
+  private active: Tab | null = null;
+
+  constructor(private readonly session: KernelSession) {}
+
+  sendActiveInput(data: string): void {
+    this.active?.term.input(data);
+    this.active?.term.focus();
+  }
+
+  private renderTabs(): void {
+    this.tabsEl.replaceChildren(
+      ...this.tabs.map((tab) => {
+        const el = document.createElement("div");
+        el.className = `tab${tab === this.active ? " active" : ""}`;
+        el.role = "tab";
+        el.tabIndex = 0;
+        el.innerHTML = `<span class="label"></span><button class="close" title="Close tab">×</button>`;
+        el.querySelector(".label")!.textContent = tab.name;
+        el.addEventListener("click", () => this.selectTab(tab));
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            this.selectTab(tab);
+          }
+        });
+        el.querySelector(".close")!.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.closeTab(tab);
+        });
+        return el;
+      }),
+    );
+  }
+
+  private fitTab(tab: Tab): void {
+    if (tab !== this.active) return;
+    tab.fit.fit();
+    tab.pty?.resize(tab.term.cols, tab.term.rows);
+  }
+
+  private selectTab(tab: Tab): void {
+    if (this.active === tab) return;
+    this.active?.pane.classList.remove("active");
+    this.active = tab;
+    tab.pane.classList.add("active");
+    this.renderTabs();
+    this.fitTab(tab);
+    tab.term.focus();
+  }
+
+  private async pumpOutput(tab: Tab, pty: Pty): Promise<void> {
+    const reader = pty.output.getReader();
+    const decoder = new TextDecoder();
+    try {
+      while (!tab.closing) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        await new Promise<void>((resolve) => tab.term.write(decoder.decode(value, { stream: true }), resolve));
+      }
+    } catch (err) {
+      if (!tab.closing) tab.term.writeln(`\r\n[connection error: ${(err as Error).message}]`);
+    }
+    if (!tab.closing) this.closeTab(tab);
+  }
+
+  private closeTab(tab: Tab): void {
+    if (tab.closing) return;
+    tab.closing = true;
+    tab.pty?.close().catch(() => {});
+    tab.pty = null;
+    tab.observer.disconnect();
+    tab.term.dispose();
+    tab.pane.remove();
+    const index = this.tabs.indexOf(tab);
+    if (index !== -1) this.tabs.splice(index, 1);
+    if (this.active === tab) {
+      this.active = null;
+      const next = this.tabs[Math.min(index, this.tabs.length - 1)] ?? null;
+      if (next) this.selectTab(next);
+    }
+    this.renderTabs();
+    if (this.tabs.length === 0) void this.createTab();
+  }
+
+  async createTab(): Promise<void> {
+    const tab: Tab = {
+      id: this.nextId++,
+      name: `tty${this.nextId - 1}`,
+      term: new Terminal({
+        cursorBlink: true,
+        fontFamily: 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace',
+        fontSize: 14,
+        scrollback: 5000,
+        theme: THEME,
+      }),
+      fit: new FitAddon(),
+      pane: document.createElement("div"),
+      observer: new ResizeObserver(() => {}),
+      pty: null,
+      pending: [],
+      closing: false,
+    };
+    tab.term.loadAddon(tab.fit);
+    tab.pane.className = "pane";
+    this.panesEl.append(tab.pane);
+    this.tabs.push(tab);
+
+    this.selectTab(tab);
+    tab.term.open(tab.pane);
+    this.fitTab(tab);
+
+    tab.term.onData((data) => {
+      if (tab.pty) void tab.pty.write(data);
+      else tab.pending.push(data);
+    });
+    tab.term.onResize(({ cols, rows }) => {
+      if (tab === this.active) tab.pty?.resize(cols, rows);
+    });
+
+    tab.observer = new ResizeObserver(() => this.fitTab(tab));
+    tab.observer.observe(tab.pane);
+
+    try {
+      const pty = await this.session.spawnShell({
+        cols: tab.term.cols,
+        rows: tab.term.rows,
+        ...(this.session.guestUser ? { user: this.session.guestUser } : {}),
+      });
+      if (tab.closing) {
+        void pty.close();
+        return;
+      }
+      tab.pty = pty;
+      for (const data of tab.pending.splice(0)) void pty.write(data);
+      tab.pty.resize(tab.term.cols, tab.term.rows);
+      void this.pumpOutput(tab, pty);
+    } catch (err) {
+      tab.term.writeln(`\r\n[failed to start shell: ${(err as Error).message}]`);
+    }
+  }
+}

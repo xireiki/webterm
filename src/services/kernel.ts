@@ -1,0 +1,94 @@
+import {
+  createKernel,
+  resetDataDisk,
+  type BootProgress,
+  type ExecOptions,
+  type ExecResult,
+  type ExitResult,
+  type KernelHandle,
+  type Pty,
+  type PtyOptions,
+  type Subprocess,
+} from "unkernel";
+export type { BootProgress, Pty };
+
+const RELEASE_REPO = "pithings/unkernel";
+const GH_PROXY = "https://gh-proxy.org/";
+export const GUEST_USER = "term";
+
+async function resolveDistroUrl(): Promise<string> {
+  const res = await fetch(`${GH_PROXY}https://api.github.com/repos/${RELEASE_REPO}/releases/latest`, {
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`failed to resolve latest unkernel release (${res.status})`);
+  const { tag_name } = (await res.json()) as { tag_name?: unknown };
+  if (typeof tag_name !== "string" || !tag_name) throw new Error("latest unkernel release has no tag");
+  return `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag_name)}/alpine.erofs`;
+}
+
+export class KernelSession {
+  private constructor(private readonly kernel: KernelHandle, public guestUser?: string) {}
+
+  static async boot(servers: string[], onProgress: (p: BootProgress) => void): Promise<KernelSession> {
+    const kernel = await createKernel({
+      distro: await resolveDistroUrl(),
+      disks: [{ kind: "data", template: "bundled" }],
+      net: { kind: "net", backend: { kind: "wisp", servers } },
+      onProgress,
+    });
+    const session = new KernelSession(kernel);
+    await session.ensureGuestUser();
+    return session;
+  }
+
+  get exited(): Promise<ExitResult> {
+    return this.kernel.exited;
+  }
+
+  exec(file: string, args: readonly string[], opts?: ExecOptions & { encoding?: "utf8" }): Promise<ExecResult<string>>;
+  exec(file: string, args: readonly string[], opts: ExecOptions & { encoding: "buffer" }): Promise<ExecResult<Uint8Array>>;
+  exec(file: string, args: readonly string[], opts: ExecOptions = {}): Promise<ExecResult<string | Uint8Array>> {
+    if (opts.encoding === "buffer") return this.kernel.exec(file, args, { ...opts, encoding: "buffer" });
+    return this.kernel.exec(file, args, { ...opts, encoding: "utf8" });
+  }
+
+  spawnPipes(file: string, args: readonly string[], opts: { user?: string } = {}): Promise<Subprocess> {
+    return this.kernel.spawn(file, args, { pty: false, user: opts.user });
+  }
+
+  spawnShell(opts: PtyOptions): Promise<Pty> {
+    return this.kernel.spawn(undefined, undefined, opts);
+  }
+
+  async stopAndResetData(): Promise<void> {
+    await this.kernel.stop();
+    await resetDataDisk();
+  }
+
+  // The image ships the account as "user"; rename it once on this browser's data disk.
+  private async ensureGuestUser(): Promise<void> {
+    const U = GUEST_USER;
+    const script = `
+if [ -e /etc/.term ]; then exit 0; fi
+set -e
+[ -u /bin/busybox ] || chmod u+s /bin/busybox
+if ! id ${U} >/dev/null 2>&1; then
+  if ! id user >/dev/null 2>&1; then exit 3; fi
+  sed -i 's|^user:x:1000:1000::/home/user:|${U}:x:1000:1000::/home/${U}:|' /etc/passwd
+  sed -i 's|^user:|${U}:|' /etc/shadow
+  sed -i 's/^user:/${U}:/; s/:user$/:${U}/; s/,user$/,${U}/; s/,user,/,${U},/' /etc/group
+  sed -i 's/ user$/ ${U}/' /etc/doas.d/kw-user.conf
+  mv /home/user /home/${U}
+fi
+printf 'root:${U}\\n${U}:${U}\\n' | chpasswd
+touch /etc/.term
+`;
+    try {
+      const res = await this.exec("sh", ["-c", script], { user: "root" });
+      if (res.exitCode === 0) this.guestUser = U;
+      else console.warn(`[webterm] could not rename guest user to ${U} (exit ${res.exitCode}): ${res.stderr.trim()}`);
+    } catch (err) {
+      console.warn(`[webterm] could not rename guest user to ${U}:`, err);
+    }
+  }
+}
