@@ -95,6 +95,14 @@ tests/            领域逻辑单元测试
 
 Alpine 镜像不随仓库分发，页面启动时通过 `https://gh-proxy.org` 从 [unkernel](https://github.com/pithings/unkernel) 最新 release 下载。可通过 `.env` 中的 `VITE_GH_PROXY` 和 `VITE_UNKERNEL_RELEASE_TAG` 覆盖下载代理与镜像版本，见 `.env.example`。Service Worker 会缓存静态资源以支持离线打开页面，但离线时仍无法下载镜像启动内核。
 
+## 鸣谢
+
+感谢以下开源项目：
+
+- [unkernel](https://github.com/pithings/unkernel)：WebAssembly 内核与运行时
+- [xterm.js](https://xtermjs.org/)（含 `addon-fit`、`addon-image`）：终端界面
+- [Alpine Linux](https://alpinelinux.org/)：客户机系统镜像
+
 ## 开源协议
 
 本项目采用 [GPL-3.0](LICENSE) 协议开源。
