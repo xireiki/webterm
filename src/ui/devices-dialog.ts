@@ -18,12 +18,12 @@ export interface DevicesDialogOptions {
 }
 
 const LABELS: readonly [keyof DeviceSettings, string][] = [
-  ["display", "Display"],
-  ["gl", "Guest GL"],
-  ["vk", "Guest Vulkan"],
-  ["sound", "Sound"],
-  ["microphone", "Microphone"],
-  ["camera", "Camera"],
+  ["display", "显示"],
+  ["gl", "WebGL"],
+  ["vk", "Vulkan"],
+  ["sound", "声音"],
+  ["microphone", "麦克风"],
+  ["camera", "摄像头"],
 ];
 
 function microphoneLabel(state: AudioInState | undefined): string {
@@ -113,8 +113,8 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
     const states = options.states();
     const micState = states.microphone;
     const camState = states.camera;
-    micText.textContent = `Microphone：${microphoneLabel(micState)}`;
-    camText.textContent = `Camera：${cameraLabel(camState)}`;
+    micText.textContent = `麦克风：${microphoneLabel(micState)}`;
+    camText.textContent = `摄像头：${cameraLabel(camState)}`;
     micRetry.hidden = micState !== "denied" && micState !== "unavailable";
     camRetry.hidden = camState !== "denied" && camState !== "unavailable";
     micText.title = micState ?? "";
