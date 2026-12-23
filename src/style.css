@@ -228,6 +228,14 @@ body {
   cursor: default;
 }
 
+.settings-list #clear-data {
+  color: #ff6b6b;
+}
+
+.settings-list #clear-data:hover:not(:disabled) {
+  color: #ff8f8f;
+}
+
 .settings-icon {
   display: inline-flex;
   width: 16px;
