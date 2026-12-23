@@ -73,10 +73,11 @@ body {
 }
 
 .brand {
-  color: var(--accent);
-  font-weight: 700;
-  padding: 3px 6px;
-  white-space: nowrap;
+  display: block;
+  width: 22px;
+  height: 22px;
+  align-self: center;
+  flex: none;
 }
 
 #tabs {
