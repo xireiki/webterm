@@ -1,5 +1,6 @@
 import {
   createKernel,
+  loadTailscale,
   resetDataDisk,
   type BootProgress,
   type ExecOptions,
@@ -9,6 +10,8 @@ import {
   type Pty,
   type PtyOptions,
   type Subprocess,
+  type TailscaleEvent,
+  type TailscaleSpec,
 } from "unkernel";
 export type { BootProgress, Pty };
 
@@ -40,14 +43,38 @@ async function resolveDistroUrl(): Promise<string> {
   return `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag)}/alpine.erofs`;
 }
 
+export interface TailscaleBoot {
+  spec: TailscaleSpec;
+  onEvent: (event: TailscaleEvent) => void;
+  onUnavailable?: (reason: string) => void;
+}
+
 export class KernelSession {
   private constructor(private readonly kernel: KernelHandle, public guestUser?: string) {}
 
-  static async boot(servers: string[], onProgress: (p: BootProgress) => void): Promise<KernelSession> {
+  static async boot(
+    servers: string[],
+    onProgress: (p: BootProgress) => void,
+    tailscale?: TailscaleBoot,
+  ): Promise<KernelSession> {
+    let spec = tailscale?.spec;
+    if (spec) {
+      try {
+        await loadTailscale();
+      } catch (err) {
+        spec = undefined;
+        tailscale?.onUnavailable?.(err instanceof Error ? err.message : String(err));
+      }
+    }
     const kernel = await createKernel({
       distro: await resolveDistroUrl(),
       disks: [{ kind: "data", template: "bundled" }],
-      net: { kind: "net", backend: { kind: "wisp", servers } },
+      net: {
+        kind: "net",
+        backend: { kind: "wisp", servers },
+        ...(spec ? { tailscale: spec } : {}),
+      },
+      ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
       onProgress,
     });
     const session = new KernelSession(kernel);

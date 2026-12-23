@@ -176,6 +176,22 @@ body {
   cursor: default;
 }
 
+.status-wisp.tailscale-pending {
+  color: #ffb86b;
+}
+
+.status-wisp.tailscale-ok {
+  color: var(--accent);
+}
+
+.status-wisp.tailscale-attention {
+  color: #ffb86b;
+}
+
+.status-wisp.tailscale-error {
+  color: #ff6b6b;
+}
+
 .status-disk svg,
 .status-wisp svg {
   display: block;
@@ -326,6 +342,7 @@ body {
 #file-manager,
 #fm-op,
 #wisp-op,
+#tailscale-op,
 #keys-op {
   color: var(--fg);
   background: var(--panel);
@@ -345,12 +362,14 @@ body {
 #file-manager::backdrop,
 #fm-op::backdrop,
 #wisp-op::backdrop,
+#tailscale-op::backdrop,
 #keys-op::backdrop {
   background: rgba(0, 0, 0, 0.65);
 }
 
 #fm-op,
 #wisp-op,
+#tailscale-op,
 #keys-op {
   width: min(560px, 92vw);
   max-width: none;
@@ -632,6 +651,30 @@ body {
   color: var(--dim);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.fm-section-title {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.fm-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.ts-status {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ts-login-link {
+  color: var(--accent);
+  overflow-wrap: anywhere;
 }
 
 .fm-attr-grid {

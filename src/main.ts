@@ -1,12 +1,14 @@
 import { DEFAULT_CONFIG } from "./domain/keys-config";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
-import { KernelSession } from "./services/kernel";
+import { KernelSession, type TailscaleBoot } from "./services/kernel";
 import { registerServiceWorker } from "./services/pwa";
+import { buildTailscaleSpec, loadTailscaleSettings, recordTailscaleState } from "./services/tailscale";
 import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
 import { renderReadyStatus, setStatus, setStatusError } from "./ui/status";
+import { setTailscaleAuthURL, setTailscaleStatus, setTailscaleUnavailable } from "./ui/tailscale";
 import { TerminalTabs } from "./ui/tabs";
 import { openWispDialog } from "./ui/wisp-dialog";
 import "./style.css";
@@ -81,7 +83,20 @@ initShortcutBar(
 
 async function boot(): Promise<void> {
   try {
-    const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p));
+    const tsSettings = loadTailscaleSettings();
+    const tsSpec = buildTailscaleSpec(tsSettings);
+    const tailscale: TailscaleBoot | undefined = tsSpec
+      ? {
+          spec: tsSpec,
+          onEvent: (event) => {
+            if (event.type === "state") recordTailscaleState(tsSettings.controlURL, event.state);
+            else if (event.type === "authurl") setTailscaleAuthURL(event.url);
+            else setTailscaleStatus(event.status);
+          },
+          onUnavailable: setTailscaleUnavailable,
+        }
+      : undefined;
+    const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p), tailscale);
     session = s;
     try {
       let config = await loadKeysConfig(session);

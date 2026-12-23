@@ -1,4 +1,8 @@
 const statusEl = document.querySelector<HTMLElement>("#status")!;
+export type TailscaleIconKind = "off" | "pending" | "ok" | "attention" | "error";
+let wispTitle = "";
+let tailscaleKind: TailscaleIconKind = "off";
+let tailscaleTitle = "";
 
 export function setStatus(text: string, title = text): void {
   statusEl.textContent = text;
@@ -14,6 +18,22 @@ export function setStatusError(text: string): void {
   textEl.textContent = text;
   textEl.title = text;
   statusEl.title = text;
+}
+
+export function setTailscaleIcon(kind: TailscaleIconKind, title: string): void {
+  tailscaleKind = kind;
+  tailscaleTitle = title;
+  applyWispIcon();
+}
+
+function applyWispIcon(): void {
+  const button = statusEl.querySelector<HTMLButtonElement>(".status-wisp");
+  if (!button) return;
+  const parts = [wispTitle];
+  if (tailscaleTitle) parts.push(`Tailscale: ${tailscaleTitle}`);
+  button.title = parts.filter(Boolean).join("\n");
+  button.classList.remove("tailscale-pending", "tailscale-ok", "tailscale-attention", "tailscale-error");
+  if (tailscaleKind !== "off") button.classList.add(`tailscale-${tailscaleKind}`);
 }
 
 export function renderReadyStatus(wispServers: string[], onWisp: () => void, onDisk: () => void): void {
@@ -32,7 +52,8 @@ export function renderReadyStatus(wispServers: string[], onWisp: () => void, onD
     '<path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
     "</svg></button>";
   const wispBtn = statusEl.querySelector<HTMLButtonElement>(".status-wisp")!;
-  wispBtn.title = `Wisp: ${wispServers.join(", ")}`;
+  wispTitle = `Wisp: ${wispServers.join(", ")}`;
   wispBtn.addEventListener("click", onWisp);
   statusEl.querySelector<HTMLButtonElement>(".status-disk")!.addEventListener("click", onDisk);
+  applyWispIcon();
 }
