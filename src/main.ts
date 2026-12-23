@@ -6,6 +6,7 @@ import { registerServiceWorker } from "./services/pwa";
 import { buildTailscaleSpec, loadTailscaleSettings, recordTailscaleState } from "./services/tailscale";
 import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
+import { bindDialog } from "./ui/dialog";
 import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
@@ -20,6 +21,8 @@ const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
 const displayBtn = document.querySelector<HTMLButtonElement>("#display-btn")!;
+const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
+const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
 const bootScreen = new BootScreen(() => void boot());
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
@@ -61,6 +64,20 @@ syncAppHeight();
 newTabBtn.addEventListener("click", () => {
   if (tabs) void tabs.createTab();
 });
+
+bindDialog(settingsDialog);
+settingsBtn.addEventListener("click", () => {
+  if (!settingsDialog.open) settingsDialog.showModal();
+});
+settingsDialog.addEventListener(
+  "click",
+  (e) => {
+    const btn = (e.target as Element).closest("button");
+    if (!btn || btn.classList.contains("dialog-close")) return;
+    if (!btn.classList.contains("status-audio")) settingsDialog.close();
+  },
+  true,
+);
 
 displayBtn.addEventListener("click", () => {
   if (!session) return;

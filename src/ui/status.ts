@@ -29,7 +29,7 @@ export function setTailscaleIcon(kind: TailscaleIconKind, title: string): void {
 }
 
 function applyWispIcon(): void {
-  const button = statusEl.querySelector<HTMLButtonElement>(".status-wisp");
+  const button = document.querySelector<HTMLButtonElement>(".status-wisp");
   if (!button) return;
   const parts = [wispTitle];
   if (tailscaleTitle) parts.push(`Tailscale: ${tailscaleTitle}`);
@@ -39,7 +39,7 @@ function applyWispIcon(): void {
 }
 
 export function setAudioStatus(state: AudioOutState, muted: boolean): void {
-  const button = statusEl.querySelector<HTMLButtonElement>(".status-audio");
+  const button = document.querySelector<HTMLButtonElement>(".status-audio");
   if (!button) return;
   const label =
     state === "unavailable"
@@ -70,37 +70,19 @@ export function renderReadyStatus(
   usbUnavailable?: string,
 ): void {
   statusEl.removeAttribute("title");
-  statusEl.innerHTML =
-    '<span class="status-dot" title="alpine ready"></span>' +
-    '<span class="status-text"></span>' +
-    '<button class="status-audio" type="button" title="Audio" aria-label="Audio">' +
-    '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-    '<path d="M2.5 6h2.5l3-2.5v9L5 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>' +
-    '<path class="audio-waves" d="M10 5.5a3.5 3.5 0 0 1 0 5M12 3.6a6 6 0 0 1 0 8.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' +
-    '<path class="audio-mute" d="M10 5.5l4 5M14 5.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' +
-    "</svg></button>" +
-    '<button class="status-usb" type="button" title="USB devices" aria-label="USB devices">' +
-    '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-    '<path d="M8 13V3M8 5l-2.5-2V1.5M8 7l2.5-2V3.5M8 9l-2.5 2v1.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-    '<rect x="6.5" y="1" width="3" height="2" rx="0.5" fill="currentColor"/>' +
-    '<circle cx="8" cy="13" r="1.2" fill="currentColor"/>' +
-    "</svg></button>" +
-    '<button class="status-wisp" type="button" aria-label="Wisp servers">' +
-    '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-    '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
-    '<path d="M2 8h12M8 2c2 1.8 2.8 3.8 2.8 6S10 12.2 8 14M8 2c-2 1.8-2.8 3.8-2.8 6S6 12.2 8 14" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
-    "</svg></button>" +
-    '<button class="status-disk" type="button" title="disk persisted" aria-label="Browse disk files">' +
-    '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-    '<rect x="1.5" y="1.5" width="13" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
-    '<path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
-    "</svg></button>";
-  const wispBtn = statusEl.querySelector<HTMLButtonElement>(".status-wisp")!;
+  statusEl.innerHTML = '<span class="status-dot" title="alpine ready"></span><span class="status-text"></span>';
+  const wispBtn = document.querySelector<HTMLButtonElement>(".status-wisp")!;
   wispTitle = `Wisp: ${wispServers.join(", ")}`;
+  wispBtn.disabled = false;
   wispBtn.addEventListener("click", onWisp);
-  statusEl.querySelector<HTMLButtonElement>(".status-disk")!.addEventListener("click", onDisk);
-  statusEl.querySelector<HTMLButtonElement>(".status-audio")!.addEventListener("click", onAudio);
-  const usbBtn = statusEl.querySelector<HTMLButtonElement>(".status-usb")!;
+  const diskBtn = document.querySelector<HTMLButtonElement>(".status-disk")!;
+  diskBtn.disabled = false;
+  diskBtn.addEventListener("click", onDisk);
+  const audioBtn = document.querySelector<HTMLButtonElement>(".status-audio")!;
+  audioBtn.disabled = false;
+  audioBtn.addEventListener("click", onAudio);
+  const usbBtn = document.querySelector<HTMLButtonElement>(".status-usb")!;
+  usbBtn.disabled = false;
   usbBtn.addEventListener("click", onUsb);
   if (usbUnavailable) {
     usbBtn.disabled = true;

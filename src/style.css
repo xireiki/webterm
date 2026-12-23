@@ -73,11 +73,27 @@ body {
 }
 
 .brand {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 22px;
   height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   align-self: center;
   flex: none;
+  cursor: pointer;
+}
+
+.brand img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.brand:hover img {
+  filter: brightness(1.25);
 }
 
 #tabs {
@@ -177,38 +193,52 @@ body {
   display: none;
 }
 
-.status-disk,
-.status-audio,
-.status-usb,
-.status-wisp {
-  display: inline-flex;
+.settings-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-list button {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 4px;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
   border: 0;
-  border-radius: 50%;
-  background: var(--border);
+  border-bottom: 1px solid #162018;
+  background: transparent;
   color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
   cursor: pointer;
+}
+
+.settings-list button:last-child {
+  border-bottom: 0;
+}
+
+.settings-list button:hover:not(:disabled) {
+  background: #151e17;
+  color: var(--accent);
+}
+
+.settings-list button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.settings-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 
-.status-disk:hover:not(:disabled),
-.status-audio:hover:not(:disabled),
-.status-usb:hover:not(:disabled),
-.status-wisp:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.status-disk:disabled,
-.status-audio:disabled,
-.status-usb:disabled,
-.status-wisp:disabled {
-  opacity: 0.35;
-  cursor: default;
+.settings-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .status-audio.audio-waiting {
@@ -247,109 +277,7 @@ body {
   color: #ff6b6b;
 }
 
-.status-disk svg,
-.status-audio svg,
-.status-usb svg,
-.status-wisp svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 
-#clear-data {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #ff6b6b;
-  color: var(--bg);
-  cursor: pointer;
-  flex: none;
-}
-
-#clear-data:hover:not(:disabled) {
-  background: #ff8f8f;
-}
-
-#clear-data:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-#clear-data svg {
-  width: 13px;
-  height: 13px;
-}
-
-#display-btn {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 3px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--border);
-  color: var(--fg);
-  cursor: pointer;
-  flex: none;
-}
-
-#display-btn:hover:not(:disabled),
-#display-btn.active {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-#display-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-#display-btn svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-#keys-btn {
-  display: none;
-  align-self: center;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 3px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--border);
-  color: var(--fg);
-  cursor: pointer;
-  flex: none;
-}
-
-#keys-btn:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-#keys-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-#keys-btn svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 
 #extra-keys {
   display: none;
@@ -394,10 +322,6 @@ body {
 @media (pointer: coarse), (max-width: 760px) {
   #extra-keys {
     display: flex;
-  }
-
-  #keys-btn {
-    display: inline-flex;
   }
 }
 
@@ -473,12 +397,17 @@ body {
 #wisp-op,
 #tailscale-op,
 #keys-op,
-#usb-op {
+#usb-op,
+#settings-op {
   color: var(--fg);
   background: var(--panel);
   border: 1px solid var(--border);
   font-family: var(--font);
   padding: 0;
+}
+
+#settings-op {
+  width: min(280px, 92vw);
 }
 
 #file-manager {
@@ -494,7 +423,8 @@ body {
 #wisp-op::backdrop,
 #tailscale-op::backdrop,
 #keys-op::backdrop,
-#usb-op::backdrop {
+#usb-op::backdrop,
+#settings-op::backdrop {
   background: rgba(0, 0, 0, 0.65);
 }
 
@@ -506,6 +436,11 @@ body {
   width: min(560px, 92vw);
   max-width: none;
   max-height: 88vh;
+  overflow: hidden;
+}
+
+#settings-op {
+  max-width: none;
   overflow: hidden;
 }
 
