@@ -1,5 +1,6 @@
 import { webUsbBlocker } from "unkernel";
 import { DEFAULT_CONFIG } from "./domain/keys-config";
+import { exportBackup, importBackup } from "./services/backup";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
 import { registerServiceWorker } from "./services/pwa";
@@ -25,6 +26,12 @@ const settingsDisplayBtn = document.querySelector<HTMLButtonElement>("#settings-
 const audioBtn = document.querySelector<HTMLButtonElement>("#audio-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
+const backupMenuBtn = document.querySelector<HTMLButtonElement>("#backup-menu-btn")!;
+const backupDialog = document.querySelector<HTMLDialogElement>("#backup-op")!;
+const backupBtn = document.querySelector<HTMLButtonElement>("#backup-btn")!;
+const importBtn = document.querySelector<HTMLButtonElement>("#import-btn")!;
+const backupFile = document.querySelector<HTMLInputElement>("#backup-file")!;
+const settingsMsg = document.querySelector<HTMLElement>("#settings-msg")!;
 const bootScreen = new BootScreen(() => void boot());
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
@@ -69,17 +76,96 @@ newTabBtn.addEventListener("click", () => {
 
 bindDialog(settingsDialog);
 settingsBtn.addEventListener("click", () => {
-  if (!settingsDialog.open) settingsDialog.showModal();
+  if (!settingsDialog.open) {
+    setSettingsMsg("");
+    settingsDialog.showModal();
+  }
 });
 settingsDialog.addEventListener(
   "click",
   (e) => {
     const btn = (e.target as Element).closest("button");
     if (!btn || btn.classList.contains("dialog-close")) return;
-    if (!btn.classList.contains("status-audio")) settingsDialog.close();
+    if (!btn.matches(".status-audio")) settingsDialog.close();
   },
   true,
 );
+
+bindDialog(backupDialog);
+backupMenuBtn.addEventListener("click", () => {
+  if (!session) return;
+  setSettingsMsg("");
+  if (!backupDialog.open) backupDialog.showModal();
+});
+
+function setSettingsMsg(text: string, error = false): void {
+  settingsMsg.textContent = text;
+  settingsMsg.classList.toggle("error", error);
+}
+
+function setBackupBusy(busy: boolean): void {
+  backupBtn.disabled = busy;
+  importBtn.disabled = busy;
+}
+
+function backupFilename(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `webterm-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.webterm`;
+}
+
+backupBtn.addEventListener("click", () => {
+  if (!session) return;
+  const active = session;
+  setBackupBusy(true);
+  setSettingsMsg("正在备份…");
+  void (async () => {
+    try {
+      const blob = await exportBackup(active);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = backupFilename();
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setSettingsMsg("备份已下载");
+    } catch (err) {
+      setSettingsMsg(`备份失败：${(err as Error).message}`, true);
+    } finally {
+      setBackupBusy(false);
+    }
+  })();
+});
+
+importBtn.addEventListener("click", () => {
+  if (!session) return;
+  backupFile.value = "";
+  backupFile.click();
+});
+
+backupFile.addEventListener("change", () => {
+  const file = backupFile.files?.[0];
+  if (!file || !session) return;
+  const active = session;
+  setBackupBusy(true);
+  void (async () => {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!confirm("导入将覆盖当前配置和终端数据，并重新加载页面，是否继续？")) {
+        setBackupBusy(false);
+        return;
+      }
+      setSettingsMsg("正在导入…");
+      await importBackup(active, bytes);
+      location.reload();
+    } catch (err) {
+      setSettingsMsg(`导入失败：${(err as Error).message}`, true);
+      setBackupBusy(false);
+    }
+  })();
+});
 
 function syncDisplayButtons(): void {
   for (const btn of [displayBtn, settingsDisplayBtn]) {
@@ -179,6 +265,9 @@ async function boot(): Promise<void> {
       newTabBtn.disabled = true;
       displayBtn.disabled = true;
       settingsDisplayBtn.disabled = true;
+      backupMenuBtn.disabled = true;
+      backupBtn.disabled = true;
+      importBtn.disabled = true;
       clearInterval(displayTimer);
       displayTimer = undefined;
       graphics.detach();
@@ -213,6 +302,9 @@ async function boot(): Promise<void> {
     newTabBtn.disabled = false;
     displayBtn.disabled = false;
     settingsDisplayBtn.disabled = false;
+    backupMenuBtn.disabled = false;
+    backupBtn.disabled = false;
+    importBtn.disabled = false;
     clearDataBtn.disabled = false;
     keysBtn.disabled = false;
     bootScreen.done();

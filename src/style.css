@@ -236,6 +236,20 @@ body {
   color: #ff8f8f;
 }
 
+#settings-msg {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid #162018;
+}
+
+#settings-msg:empty {
+  display: none;
+}
+
+#settings-msg.error {
+  color: #ff6b6b;
+}
+
 .settings-icon {
   display: inline-flex;
   width: 16px;
@@ -449,7 +463,8 @@ body {
 #tailscale-op,
 #keys-op,
 #usb-op,
-#settings-op {
+#settings-op,
+#backup-op {
   color: var(--fg);
   background: var(--panel);
   border: 1px solid var(--border);
@@ -457,7 +472,8 @@ body {
   padding: 0;
 }
 
-#settings-op {
+#settings-op,
+#backup-op {
   width: min(280px, 92vw);
 }
 
@@ -475,7 +491,8 @@ body {
 #tailscale-op::backdrop,
 #keys-op::backdrop,
 #usb-op::backdrop,
-#settings-op::backdrop {
+#settings-op::backdrop,
+#backup-op::backdrop {
   background: rgba(0, 0, 0, 0.65);
 }
 
@@ -490,7 +507,8 @@ body {
   overflow: hidden;
 }
 
-#settings-op {
+#settings-op,
+#backup-op {
   max-width: none;
   overflow: hidden;
 }

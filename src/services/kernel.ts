@@ -144,6 +144,15 @@ export class KernelSession {
     return this.kernel.spawn(undefined, undefined, opts);
   }
 
+  sync(): Promise<boolean> {
+    return this.kernel.sync();
+  }
+
+  async stop(): Promise<void> {
+    await this.kernel.stop();
+    await this.audio.close();
+  }
+
   async stopAndResetData(): Promise<void> {
     await this.kernel.stop();
     await this.audio.close();
