@@ -468,6 +468,7 @@ body {
 #tailscale-op,
 #keys-op,
 #usb-op,
+#machine-op,
 #settings-op,
 #backup-op {
   color: var(--fg);
@@ -477,9 +478,12 @@ body {
   padding: 0;
 }
 
-#settings-op,
 #backup-op {
   width: min(280px, 92vw);
+}
+
+#settings-op {
+  width: min(380px, 92vw);
 }
 
 #file-manager {
@@ -497,6 +501,7 @@ body {
 #tailscale-op::backdrop,
 #keys-op::backdrop,
 #usb-op::backdrop,
+#machine-op::backdrop,
 #settings-op::backdrop,
 #backup-op::backdrop {
   background: rgba(0, 0, 0, 0.65);
@@ -507,7 +512,8 @@ body {
 #audio-op,
 #tailscale-op,
 #keys-op,
-#usb-op {
+#usb-op,
+#machine-op {
   width: min(560px, 92vw);
   max-width: none;
   max-height: 88vh;
@@ -517,6 +523,14 @@ body {
 #settings-op,
 #backup-op {
   max-width: none;
+}
+
+#settings-op {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+#backup-op {
   overflow: hidden;
 }
 
@@ -803,6 +817,7 @@ body {
 }
 
 .fm-field input,
+.fm-field select,
 .fm-field textarea {
   border: 1px solid var(--border);
   background: var(--bg);
@@ -813,6 +828,7 @@ body {
 }
 
 .fm-field input:focus,
+.fm-field select:focus,
 .fm-field textarea:focus {
   border-color: var(--accent);
 }
@@ -872,6 +888,10 @@ body {
   gap: 6px;
   color: var(--fg);
   font-size: 12px;
+}
+
+.fm-check.disabled {
+  opacity: 0.55;
 }
 
 #audio-op .fm-form-fields {
@@ -1012,6 +1032,127 @@ body {
 
 .audio-status {
   margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+#machine-op .fm-form-fields {
+  gap: 8px;
+}
+
+.machine-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#machine-op .fm-field input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+#machine-op input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0,
+    var(--accent) var(--machine-range, 0%),
+    var(--border) var(--machine-range, 0%),
+    var(--border) 100%
+  );
+}
+
+#machine-op input[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: 1px solid var(--bg);
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+#machine-op input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+#machine-op input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+#machine-op input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--bg);
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+#machine-op input[type="range"]:focus-visible {
+  outline: none;
+}
+
+#machine-op input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+#machine-op input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.machine-range-row output {
+  min-width: 132px;
+  text-align: right;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.machine-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.machine-ticks span {
+  flex: 1;
+  text-align: center;
+}
+
+.machine-ticks span:first-child {
+  text-align: left;
+}
+
+.machine-ticks span:last-child {
+  text-align: right;
+}
+
+.machine-note,
+.machine-warning {
+  margin-top: -4px;
+}
+
+.machine-warning {
+  color: #ffb86b;
+}
+
+.machine-runtime {
   overflow-wrap: anywhere;
 }
 
@@ -1216,6 +1357,27 @@ body {
 .boot-text {
   color: var(--dim);
   font-size: 13px;
+}
+
+.boot-log {
+  width: min(680px, 86vw);
+  max-height: min(240px, 30vh);
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  background: #070a08;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.boot-log:empty {
+  display: none;
 }
 
 #boot.error .boot-text {

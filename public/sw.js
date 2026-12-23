@@ -59,7 +59,7 @@ async function networkFirst(req) {
   const cache = await caches.open(CACHE);
   try {
     const res = await fetch(req);
-    if (res.ok) await cache.put(req, res.clone());
+    if (res.ok) await cache.put(req, res.clone()).catch(() => {});
     return res;
   } catch (err) {
     const cached = await cache.match(req);

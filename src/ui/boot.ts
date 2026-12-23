@@ -8,7 +8,10 @@ export class BootScreen {
   private readonly fill = this.el.querySelector<SVGCircleElement>(".boot-fill")!;
   private readonly pct = this.el.querySelector<HTMLElement>(".boot-pct")!;
   private readonly text = this.el.querySelector<HTMLElement>(".boot-text")!;
+  private readonly logEl = this.el.querySelector<HTMLElement>(".boot-log")!;
   private readonly retry = document.createElement("button");
+  private logLines: string[] = [];
+  private logStopped = false;
 
   constructor(onRetry: () => void) {
     this.retry.type = "button";
@@ -18,10 +21,21 @@ export class BootScreen {
     this.retry.addEventListener("click", () => {
       this.retry.hidden = true;
       this.el.classList.remove("error");
+      this.logStopped = false;
+      this.logLines = [];
+      this.logEl.textContent = "";
       this.set(0, "booting…");
       onRetry();
     });
     this.el.append(this.retry);
+  }
+
+  log(line: string): void {
+    if (this.logStopped) return;
+    this.logLines.push(line);
+    if (this.logLines.length > 200) this.logLines.splice(0, this.logLines.length - 200);
+    this.logEl.textContent = this.logLines.join("\n");
+    this.logEl.scrollTop = this.logEl.scrollHeight;
   }
 
   describe(p: BootProgress): void {
@@ -58,6 +72,7 @@ export class BootScreen {
   }
 
   done(): void {
+    this.logStopped = true;
     this.set(100, "alpine ready");
     this.el.classList.add("done");
     setTimeout(() => this.el.remove(), 350);

@@ -91,7 +91,7 @@ async function cleanupStaleFiles(dir: FileSystemDirectoryHandle, keep: string): 
   }, false);
 }
 
-export async function openCachedDistro(): Promise<{ disk: BlockDevice; meta: DistroCacheMeta } | null> {
+export async function openCachedDistro(): Promise<{ disk: BlockDevice; file: File; meta: DistroCacheMeta } | null> {
   const meta = readMeta();
   if (!meta) return null;
   try {
@@ -107,7 +107,7 @@ export async function openCachedDistro(): Promise<{ disk: BlockDevice; meta: Dis
       return null;
     }
     void cleanupStaleFiles(dir, meta.fileName).catch(() => {});
-    return { disk: new CachedDistroBlockDevice(file), meta };
+    return { disk: new CachedDistroBlockDevice(file), file, meta };
   } catch (err) {
     console.warn("[webterm] cached distro image is unusable, falling back to network:", err);
     await invalidateDistroCache().catch(() => {});

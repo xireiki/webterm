@@ -1,4 +1,4 @@
-import { webUsbBlocker } from "unkernel";
+import { autoMemoryMiB, webCpuBlocker, webUsbBlocker } from "unkernel";
 import type { AudioSettings } from "./domain/audio";
 import { DEFAULT_CONFIG } from "./domain/keys-config";
 import { loadAudioSettings, saveAudioSettings } from "./services/audio";
@@ -6,6 +6,7 @@ import { exportBackup, importBackup } from "./services/backup";
 import { loadDeviceSettings, saveDeviceSettings } from "./services/devices";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
+import { loadMachineSettings, saveMachineSettings } from "./services/machine";
 import { registerServiceWorker } from "./services/pwa";
 import { buildTailscaleSpec, loadTailscaleSettings, recordTailscaleState } from "./services/tailscale";
 import { loadWispServers } from "./services/wisp";
@@ -16,6 +17,7 @@ import { openDevicesDialog } from "./ui/devices-dialog";
 import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
+import { initMachinePanel } from "./ui/machine-panel";
 import { renderReadyStatus, setAudioStatus, setStatus, setStatusError } from "./ui/status";
 import { setTailscaleAuthURL, setTailscaleStatus, setTailscaleUnavailable } from "./ui/tailscale";
 import { TerminalTabs } from "./ui/tabs";
@@ -31,6 +33,7 @@ const settingsDisplayBtn = document.querySelector<HTMLButtonElement>("#settings-
 const settingsDevicesBtn = document.querySelector<HTMLButtonElement>("#settings-devices-btn")!;
 const audioBtn = document.querySelector<HTMLButtonElement>("#audio-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
+const settingsMachineBtn = document.querySelector<HTMLButtonElement>("#settings-machine-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
 const backupMenuBtn = document.querySelector<HTMLButtonElement>("#backup-menu-btn")!;
 const backupDialog = document.querySelector<HTMLDialogElement>("#backup-op")!;
@@ -42,6 +45,21 @@ const bootScreen = new BootScreen(() => void boot());
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
 const graphics = new GraphicsView(() => tabs?.focusActive());
+const machinePanel = initMachinePanel({
+  settings: loadMachineSettings(),
+  autoMemoryMiB: autoMemoryMiB().mib,
+  cpuBlocker: webCpuBlocker({ worker: true }),
+  runtime: () =>
+    session
+      ? {
+          cpus: session.cpus,
+          cpuLimit: session.cpuLimit,
+          memoryMiB: session.memoryMiB,
+          cmdline: session.cmdline,
+        }
+      : null,
+  onSave: saveMachineSettings,
+});
 
 let appHeight = -1;
 function syncAppHeight(): void {
@@ -87,6 +105,7 @@ settingsBtn.addEventListener("click", () => {
     settingsDialog.showModal();
   }
 });
+settingsMachineBtn.addEventListener("click", () => machinePanel.open());
 settingsDialog.addEventListener(
   "click",
   (e) => {
@@ -249,15 +268,24 @@ async function boot(): Promise<void> {
       : undefined;
     const audioSettings = loadAudioSettings();
     const deviceSettings = loadDeviceSettings();
-    const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p), tailscale, {
-      ...audioSettings,
-      onChange: () => {
-        if (session) {
-          setAudioStatus(session.audio.state, session.audio.muted);
-          updateAudioButton();
-        }
+    const machineSettings = loadMachineSettings();
+    const s = await KernelSession.boot(
+      loadWispServers(),
+      (p) => bootScreen.describe(p),
+      tailscale,
+      {
+        ...audioSettings,
+        onChange: () => {
+          if (session) {
+            setAudioStatus(session.audio.state, session.audio.muted);
+            updateAudioButton();
+          }
+        },
       },
-    }, deviceSettings);
+      deviceSettings,
+      machineSettings,
+      (line) => bootScreen.log(line),
+    );
     session = s;
     graphics.attach(s);
     clearInterval(displayTimer);

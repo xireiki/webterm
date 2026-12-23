@@ -1,4 +1,6 @@
 import {
+  autoMemoryMiB,
+  ConsoleRouter,
   createAudioIn,
   createAudioOut,
   createCamera,
@@ -8,10 +10,11 @@ import {
   type AudioIn,
   type AudioOut,
   type AudioOutState,
-  type BlockDevice,
   type BootProgress,
   type Camera,
+  type CpuLimit,
   type DisplayFrame,
+  type DistroSource,
   type Evdev,
   type ExecOptions,
   type ExecResult,
@@ -27,8 +30,9 @@ import {
 } from "unkernel";
 import { clampVolume } from "../domain/audio";
 import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings } from "../domain/devices";
+import { DEFAULT_MACHINE_SETTINGS, normalizeMachineSettings, resolveMemoryMiB, type MachineSettings } from "../domain/machine";
 import { createVolumeSink, type AudioBootOptions } from "./audio";
-import { invalidateDistroCache, openCachedDistro, refreshDistroCache } from "./distro-cache";
+import { openCachedDistro, refreshDistroCache } from "./distro-cache";
 export type { AudioIn, AudioInState, AudioOutState, BootProgress, Camera, CameraState, InputState, Pty } from "unkernel";
 export type { DeviceSettings } from "../domain/devices";
 
@@ -95,13 +99,38 @@ export class KernelSession {
     this.volumeRef.value = clampVolume(value);
   }
 
+  get cpus(): number {
+    return this.kernel.stats().cpus;
+  }
+
+  get cpuLimit(): CpuLimit | undefined {
+    return this.kernel.stats().cpuLimit;
+  }
+
+  get memoryMiB(): number {
+    return this.kernel.memoryMiB;
+  }
+
+  get cmdline(): string {
+    return this.kernel.cmdline;
+  }
+
   static async boot(
     servers: string[],
     onProgress: (p: BootProgress) => void,
     tailscale?: TailscaleBoot,
     audioOptions?: AudioBootOptions,
     devices: DeviceSettings = DEFAULT_DEVICE_SETTINGS,
+    machine: MachineSettings = DEFAULT_MACHINE_SETTINGS,
+    onKernelLog?: (line: string) => void,
   ): Promise<KernelSession> {
+    const settings = normalizeMachineSettings(machine);
+    const memoryMiB = resolveMemoryMiB(settings, autoMemoryMiB().mib);
+    const swapOptions =
+      settings.swap === "zram" ? { zram: true } : settings.swap === "zswap" ? { zswap: Math.min(memoryMiB, 1024) } : {};
+    const consoleRouter = settings.verbose
+      ? new ConsoleRouter({ onKernelLine: (line) => onKernelLog?.(line) })
+      : undefined;
     let spec = tailscale?.spec;
     if (spec) {
       try {
@@ -125,9 +154,16 @@ export class KernelSession {
       state: { keyboard: false, mouse: false, tablet: false },
       listener: null,
     };
-    const start = (distro: string | BlockDevice) =>
+    const start = (distro: DistroSource, worker: boolean) =>
       createKernel({
+        worker,
         distro,
+        cpus: settings.cpus,
+        memoryMiB,
+        jit: settings.jit,
+        cmdline: settings.cmdline,
+        ...swapOptions,
+        ...(consoleRouter ? { onOutput: (bytes: Uint8Array) => consoleRouter.write(bytes) } : {}),
         disks: [{ kind: "data", template: "bundled" }],
         net: {
           kind: "net",
@@ -150,22 +186,33 @@ export class KernelSession {
         va: true,
         onProgress,
       });
+    const startCached = async (cached: NonNullable<Awaited<ReturnType<typeof openCachedDistro>>>) => {
+      if (!settings.worker) return start(cached.disk, false);
+      const url = URL.createObjectURL(cached.file);
+      try {
+        const kernel = await start({ kind: "http", url, readOnly: true }, true);
+        void kernel.exited.finally(() => URL.revokeObjectURL(url));
+        return kernel;
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        throw err;
+      }
+    };
     try {
       const cached = await openCachedDistro();
       let latest: { tag: string; url: string } | undefined;
       let kernel;
       if (cached) {
         try {
-          kernel = await start(cached.disk);
+          kernel = await startCached(cached);
         } catch (err) {
           console.warn("[webterm] failed to boot from cached distro image, retrying from network:", err);
-          await invalidateDistroCache();
           latest = await resolveDistro();
-          kernel = await start(latest.url);
+          kernel = await start(latest.url, settings.worker);
         }
       } else {
         latest = await resolveDistro();
-        kernel = await start(latest.url);
+        kernel = await start(latest.url, settings.worker);
       }
       const session = new KernelSession(kernel, audio, volume, audioIn, camera, input, deviceListeners);
       await session.ensureGuestUser();
