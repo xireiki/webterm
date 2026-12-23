@@ -400,7 +400,8 @@ body {
 #fm-op,
 #wisp-op,
 #tailscale-op,
-#keys-op {
+#keys-op,
+#usb-op {
   color: var(--fg);
   background: var(--panel);
   border: 1px solid var(--border);
@@ -798,6 +799,8 @@ body {
   gap: 2px;
   min-width: 0;
 }
+
+.usb-st
 
 .usb-status {
   color: var(--dim);
