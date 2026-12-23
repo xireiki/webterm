@@ -14,6 +14,15 @@ export interface ShortcutStorage {
   saveText(text: string): Promise<void>;
 }
 
+export function applyInputModifiers(data: string): string {
+  if ((!ctrl && !alt) || data.length !== 1) return data;
+  const out = keyToData(data, ctrl, alt);
+  ctrl = false;
+  alt = false;
+  updateModifiers();
+  return out;
+}
+
 let rows = DEFAULT_ROWS;
 let ctrl = false;
 let alt = false;

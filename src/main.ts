@@ -5,7 +5,7 @@ import { registerServiceWorker } from "./services/pwa";
 import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
 import { initFiles, openDiskBrowser } from "./ui/files";
-import { initShortcutBar } from "./ui/keys";
+import { applyInputModifiers, initShortcutBar } from "./ui/keys";
 import { renderReadyStatus, setStatus } from "./ui/status";
 import { TerminalTabs } from "./ui/tabs";
 import { openWispDialog } from "./ui/wisp-dialog";
@@ -95,7 +95,7 @@ async function boot(): Promise<void> {
     clearDataBtn.disabled = false;
     keysBtn.disabled = false;
     bootScreen.done();
-    tabs = new TerminalTabs(session);
+    tabs = new TerminalTabs(session, applyInputModifiers);
     await tabs.createTab();
   } catch (err) {
     console.error(err);

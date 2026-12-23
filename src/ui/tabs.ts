@@ -45,7 +45,10 @@ export class TerminalTabs {
   private tabs: Tab[] = [];
   private active: Tab | null = null;
 
-  constructor(private readonly session: KernelSession) {}
+  constructor(
+    private readonly session: KernelSession,
+    private readonly transformInput: (data: string) => string = (data) => data,
+  ) {}
 
   sendActiveInput(data: string): void {
     this.active?.term.input(data);
@@ -184,7 +187,8 @@ export class TerminalTabs {
     tab.pane.addEventListener("touchend", endTouch, { passive: true });
     tab.pane.addEventListener("touchcancel", endTouch, { passive: true });
 
-    tab.term.onData((data) => {
+    tab.term.onData((raw) => {
+      const data = this.transformInput(raw);
       if (tab.pty) void tab.pty.write(data);
       else tab.pending.push(data);
     });
