@@ -26,6 +26,29 @@ const THEME = {
   brightWhite: "#eaffea",
 };
 
+const CURSOR_KEYS: Record<string, string> = {
+  ArrowUp: "A",
+  ArrowDown: "B",
+  ArrowRight: "C",
+  ArrowLeft: "D",
+  Home: "H",
+  End: "F",
+};
+
+function imeCursorSequence(e: KeyboardEvent, appCursor: boolean): string | null {
+  const mod = 1 + (e.shiftKey ? 1 : 0) + (e.altKey ? 2 : 0) + (e.ctrlKey ? 4 : 0);
+  const final = CURSOR_KEYS[e.key];
+  if (final) {
+    if (mod > 1) return `\x1b[1;${mod}${final}`;
+    return `${appCursor ? "\x1bO" : "\x1b["}${final}`;
+  }
+  if (e.key === "PageUp" || e.key === "PageDown") {
+    const code = e.key === "PageUp" ? 5 : 6;
+    return mod > 1 ? `\x1b[${code};${mod}~` : `\x1b[${code}~`;
+  }
+  return null;
+}
+
 interface Tab {
   id: number;
   name: string;
@@ -157,6 +180,16 @@ export class TerminalTabs {
     this.selectTab(tab);
     tab.term.open(tab.pane);
     this.fitTab(tab);
+
+    tab.term.attachCustomKeyEventHandler((e) => {
+      if (e.type !== "keydown" || (e.keyCode !== 229 && e.keyCode !== 0)) return true;
+      const sequence = imeCursorSequence(e, tab.term.modes.applicationCursorKeysMode);
+      if (!sequence) return true;
+      e.preventDefault();
+      e.stopPropagation();
+      tab.term.input(sequence);
+      return false;
+    });
 
     tab.term.onTitleChange((title) => {
       tab.name = title.trim() || `Term #${id}`;
