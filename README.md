@@ -94,3 +94,7 @@ tests/            领域逻辑单元测试
 `public/kwfs` 由 `tools/kwfs.c` 编译，用于在 guest 内读写扩展属性，以支持文件管理器中的 ACL 功能。
 
 Alpine 镜像不随仓库分发，页面启动时通过 `https://gh-proxy.org` 从 [unkernel](https://github.com/pithings/unkernel) 最新 release 下载。可通过 `.env` 中的 `VITE_GH_PROXY` 和 `VITE_UNKERNEL_RELEASE_TAG` 覆盖下载代理与镜像版本，见 `.env.example`。Service Worker 会缓存静态资源以支持离线打开页面，但离线时仍无法下载镜像启动内核。
+
+## 开源协议
+
+本项目采用 [GPL-3.0](LICENSE) 协议开源。
