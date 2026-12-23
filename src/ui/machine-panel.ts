@@ -108,6 +108,28 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   cmdlineInput.value = current.cmdline;
   cmdlineField.append(cmdlineName, cmdlineInput);
 
+  const persist = (): void => {
+    options.onSave(normalizeMachineSettings(current));
+  };
+  cmdlineInput.addEventListener("input", () => {
+    current.cmdline = cmdlineInput.value;
+    persist();
+  });
+  jit.input.addEventListener("change", () => {
+    current.jit = jit.input.checked;
+    persist();
+  });
+  verbose.input.addEventListener("change", () => {
+    current.verbose = verbose.input.checked;
+    persist();
+  });
+  swapField.control.addEventListener("change", () => {
+    const selected = SWAP_OPTIONS[swapField.value()];
+    if (!selected) return;
+    current.swap = selected[0];
+    persist();
+  });
+
   const runtimeEl = document.createElement("p");
   runtimeEl.className = "fm-hint machine-runtime";
   const cpuLimitEl = document.createElement("p");
@@ -119,13 +141,13 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   const save = document.createElement("button");
   save.type = "button";
   save.className = "primary";
-  save.textContent = "保存并重启";
+  save.textContent = "重启内核";
   save.addEventListener("click", () => {
     current.jit = jit.input.checked;
     current.verbose = verbose.input.checked;
     current.swap = SWAP_OPTIONS[swapField.value()][0];
     current.cmdline = cmdlineInput.value;
-    options.onSave(normalizeMachineSettings(current));
+    persist();
     location.reload();
   });
   actions.append(save);
@@ -167,11 +189,13 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   cpuField.control.addEventListener("change", () => {
     current.cpus = cpuField.value() + CPU_MIN;
     syncCpu();
+    persist();
   });
   memoryField.control.addEventListener("change", () => {
     const stop = stops[memoryField.value()];
     current.memoryMiB = stop === autoMiB ? "auto" : stop;
     syncMemory();
+    persist();
   });
 
   syncCpu();
@@ -194,7 +218,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
 
   const form = document.createElement("div");
   form.className = "fm-form";
-  form.append(createDialogHeader("机器配置", "保存在当前浏览器，保存后重新加载页面并重启内核。"), body, actions);
+  form.append(createDialogHeader("机器配置", "修改立即保存到当前浏览器，重启内核后生效。"), body, actions);
 
   dialog.replaceChildren(form);
   bindDialog(dialog);

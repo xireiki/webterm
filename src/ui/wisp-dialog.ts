@@ -36,6 +36,15 @@ export function openWispDialog(): void {
   const hostname = textField("主机名", settings.hostname, "text", "webterm");
   const exitNode = textField("Exit node", savedTailscaleExitNode(settings.controlURL), "text", "设备名称或 100.x 地址（可选）");
   const acceptRoutes = switchField("接受子网路由", settings.acceptRoutes);
+  const persistSwitches = (): void => {
+    const latest = loadTailscaleSettings();
+    saveTailscaleSettings(
+      { ...latest, enabled: enabled.input.checked, acceptRoutes: acceptRoutes.input.checked },
+      { authKey: "", exitNode: savedTailscaleExitNode(latest.controlURL), forgetDevice: false },
+    );
+  };
+  enabled.input.addEventListener("change", persistSwitches);
+  acceptRoutes.input.addEventListener("change", persistSwitches);
   const forget = switchField("忘记此设备（清除保存的节点身份和 auth key）");
   const authNote = document.createElement("p");
   authNote.className = "fm-hint";

@@ -73,7 +73,7 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   const current: DeviceSettings = { ...options.settings };
   const headers = createDialogHeader(
     "设备",
-    "缺少的浏览器权限会在 guest 首次使用设备时请求。设备开关保存后页面会重新加载以重启内核。",
+    "缺少的浏览器权限会在 guest 首次使用设备时请求。修改立即保存，重启内核后生效。",
   );
   const body = document.createElement("div");
   body.className = "fm-form-fields";
@@ -81,6 +81,10 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   const inputs = new Map<keyof DeviceSettings, HTMLInputElement>();
   for (const [key, label] of LABELS) {
     const field = switchField(label, current[key]);
+    field.input.addEventListener("change", () => {
+      current[key] = field.input.checked;
+      options.onSave({ ...current });
+    });
     inputs.set(key, field.input);
     body.append(field.wrap);
   }
@@ -140,12 +144,12 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   actions.className = "fm-form-actions";
   const cancel = document.createElement("button");
   cancel.type = "button";
-  cancel.textContent = "取消";
+  cancel.textContent = "关闭";
   cancel.addEventListener("click", () => dialog.close());
   const save = document.createElement("button");
   save.type = "button";
   save.className = "primary";
-  save.textContent = "保存并重启";
+  save.textContent = "重启内核";
   save.addEventListener("click", () => {
     for (const [key, input] of inputs) current[key] = input.checked;
     options.onSave({ ...current });
