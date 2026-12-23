@@ -128,9 +128,10 @@ export class TerminalTabs {
   }
 
   async createTab(): Promise<void> {
+    const id = this.nextId++;
     const tab: Tab = {
-      id: this.nextId++,
-      name: `tty${this.nextId - 1}`,
+      id,
+      name: `Term #${id}`,
       term: new Terminal({
         cursorBlink: true,
         fontFamily: 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace',
