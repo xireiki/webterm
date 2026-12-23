@@ -359,6 +359,15 @@ body {
   overscroll-behavior: contain;
 }
 
+.xterm .xterm-scrollable-element > .scrollbar.vertical {
+  width: 8px !important;
+}
+
+.xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+  width: 8px !important;
+  border-radius: 4px;
+}
+
 #file-manager,
 #fm-op,
 #wisp-op,
