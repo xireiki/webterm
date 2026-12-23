@@ -1,4 +1,4 @@
-const CACHE = "webterm-shell-v1";
+const CACHE = "webterm-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,6 +25,22 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+      const cache = await caches.open(CACHE);
+      const shell = await cache.match("/");
+      if (shell) {
+        const keep = new Set();
+        const html = await shell.text();
+        for (const m of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["']/g)) {
+          const url = new URL(m[1], self.location.origin);
+          if (url.origin === self.location.origin) keep.add(url.pathname + url.search);
+        }
+        for (const req of await cache.keys()) {
+          const url = new URL(req.url);
+          if (url.pathname.startsWith("/assets/") && !keep.has(url.pathname + url.search)) {
+            await cache.delete(req);
+          }
+        }
+      }
       await self.clients.claim();
     })(),
   );
