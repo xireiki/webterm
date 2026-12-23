@@ -1,5 +1,6 @@
 import type { TailscaleStatus } from "unkernel";
 import { loginURL } from "../services/tailscale";
+import { bindDialog, createDialogHeader } from "./dialog";
 import { setTailscaleIcon, type TailscaleIconKind } from "./status";
 
 let currentStatus: TailscaleStatus | null = null;
@@ -116,8 +117,8 @@ function showLoginDialog(url: string): void {
   const dialog = document.querySelector<HTMLDialogElement>("#tailscale-op")!;
   const body = document.createElement("div");
   body.className = "fm-form";
-  const title = document.createElement("h3");
-  title.textContent = "Tailscale 登录";
+  const fields = document.createElement("div");
+  fields.className = "fm-form-fields";
   const hint = document.createElement("p");
   hint.className = "fm-hint";
   hint.textContent = "在浏览器中打开以下链接，将此设备加入 tailnet。";
@@ -127,14 +128,9 @@ function showLoginDialog(url: string): void {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.textContent = url;
-  const actions = document.createElement("div");
-  actions.className = "fm-form-actions";
-  const close = document.createElement("button");
-  close.type = "button";
-  close.textContent = "关闭";
-  close.addEventListener("click", () => dialog.close());
-  actions.append(close);
-  body.append(title, hint, link, actions);
+  fields.append(hint, link);
+  body.append(createDialogHeader("Tailscale 登录"), fields);
   dialog.replaceChildren(body);
+  bindDialog(dialog);
   if (!dialog.open) dialog.showModal();
 }

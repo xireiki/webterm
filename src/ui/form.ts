@@ -1,4 +1,5 @@
 import { errorText } from "../domain/format";
+import { bindDialog, createDialogHeader } from "./dialog";
 
 export function textField(label: string, value = "", type = "text", placeholder = ""): { wrap: HTMLElement; input: HTMLInputElement } {
   const wrap = document.createElement("label");
@@ -37,8 +38,7 @@ export function openDialogForm(
   const form = document.createElement("form");
   form.className = "fm-form";
   form.method = "dialog";
-  const h = document.createElement("h3");
-  h.textContent = title;
+  const header = createDialogHeader(title);
   const error = document.createElement("p");
   error.className = "fm-form-error";
   const actions = document.createElement("div");
@@ -52,7 +52,7 @@ export function openDialogForm(
   submit.className = "primary";
   submit.textContent = submitLabel;
   actions.append(cancel, submit);
-  form.append(h, body, error, actions);
+  form.append(header, body, error, actions);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     error.textContent = "";
@@ -70,5 +70,6 @@ export function openDialogForm(
     })();
   });
   dialog.replaceChildren(form);
+  bindDialog(dialog);
   dialog.showModal();
 }

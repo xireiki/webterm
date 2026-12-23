@@ -374,6 +374,7 @@ body {
   width: min(560px, 92vw);
   max-width: none;
   max-height: 88vh;
+  overflow: hidden;
 }
 
 .fm-shell {
@@ -601,14 +602,43 @@ body {
 .fm-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  max-height: 88vh;
   font-size: 13px;
 }
 
-.fm-form h3 {
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dialog-head h3 {
   margin: 0;
   font-size: 14px;
+  color: var(--accent);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog-close {
+  flex: none;
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dialog-close:hover {
+  border-color: var(--accent);
   color: var(--accent);
 }
 
@@ -616,6 +646,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
 }
 
 .fm-field {
@@ -695,6 +729,8 @@ body {
 .fm-form-error {
   margin: 0;
   min-height: 16px;
+  padding: 0 14px 6px;
+  flex: none;
   color: #ff6b6b;
 }
 
@@ -702,6 +738,9 @@ body {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+  flex: none;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
 }
 
 .fm-form-actions .primary {

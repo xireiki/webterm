@@ -3,6 +3,7 @@ import { errorText, formatSize } from "../domain/format";
 import { joinPath, parentPath, validName } from "../domain/paths";
 import { DiskService, type Entry } from "../services/disk";
 import type { KernelSession } from "../services/kernel";
+import { bindDialog } from "./dialog";
 import { openDialogForm, textAreaField, textField } from "./form";
 
 const MAX_TEXT = 512 * 1024;
@@ -36,7 +37,6 @@ const upBtn = document.querySelector<HTMLButtonElement>("#fm-up")!;
 const refreshBtn = document.querySelector<HTMLButtonElement>("#fm-refresh")!;
 const newDirBtn = document.querySelector<HTMLButtonElement>("#fm-newdir")!;
 const uploadInput = document.querySelector<HTMLInputElement>("#fm-upload")!;
-const closeBtn = document.querySelector<HTMLButtonElement>("#fm-close")!;
 const actionsEl = document.querySelector<HTMLElement>("#fm-actions")!;
 const msgEl = document.querySelector<HTMLElement>("#fm-msg")!;
 const previewTitle = document.querySelector<HTMLElement>("#fm-preview-title")!;
@@ -377,10 +377,8 @@ async function openAttrsForm(entry: Entry): Promise<void> {
 }
 
 export function initFiles(): void {
-  closeBtn.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) dialog.close();
-  });
+  bindDialog(dialog);
+  bindDialog(opDialog);
   dialog.addEventListener("close", () => {
     selected = null;
     previewToken++;
