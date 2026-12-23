@@ -315,7 +315,7 @@ body {
 
 .pane .xterm-viewport {
   background: transparent !important;
-  touch-action: pan-y;
+  touch-action: none;
   overscroll-behavior: contain;
 }
 

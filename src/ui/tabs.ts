@@ -154,6 +154,30 @@ export class TerminalTabs {
     tab.term.open(tab.pane);
     this.fitTab(tab);
 
+    let touch: { y: number; acc: number } | null = null;
+    tab.pane.addEventListener("touchstart", (e) => {
+      touch = e.touches.length === 1 ? { y: e.touches[0].clientY, acc: 0 } : null;
+    }, { passive: true });
+    tab.pane.addEventListener("touchmove", (e) => {
+      if (!touch || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const xtermEl = tab.pane.querySelector<HTMLElement>(".xterm");
+      const lineHeight = Math.max(1, (xtermEl?.clientHeight ?? tab.pane.clientHeight) / Math.max(1, tab.term.rows));
+      touch.acc += touch.y - y;
+      touch.y = y;
+      const lines = Math.trunc(touch.acc / lineHeight);
+      if (lines !== 0) {
+        touch.acc -= lines * lineHeight;
+        tab.term.scrollLines(lines);
+      }
+      e.preventDefault();
+    }, { passive: false });
+    const endTouch = (): void => {
+      touch = null;
+    };
+    tab.pane.addEventListener("touchend", endTouch, { passive: true });
+    tab.pane.addEventListener("touchcancel", endTouch, { passive: true });
+
     tab.term.onData((data) => {
       if (tab.pty) void tab.pty.write(data);
       else tab.pending.push(data);
