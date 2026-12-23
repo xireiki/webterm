@@ -1,16 +1,22 @@
 import {
+  createAudioIn,
   createAudioOut,
+  createCamera,
   createKernel,
   loadTailscale,
   resetDataDisk,
+  type AudioIn,
   type AudioOut,
   type AudioOutState,
   type BlockDevice,
   type BootProgress,
+  type Camera,
   type DisplayFrame,
+  type Evdev,
   type ExecOptions,
   type ExecResult,
   type ExitResult,
+  type InputState,
   type KernelHandle,
   type Pty,
   type PtyOptions,
@@ -20,9 +26,16 @@ import {
   type Usb,
 } from "unkernel";
 import { clampVolume } from "../domain/audio";
+import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings } from "../domain/devices";
 import { createVolumeSink, type AudioBootOptions } from "./audio";
 import { invalidateDistroCache, openCachedDistro, refreshDistroCache } from "./distro-cache";
-export type { AudioOutState, BootProgress, Pty };
+export type { AudioIn, AudioInState, AudioOutState, BootProgress, Camera, CameraState, InputState, Pty } from "unkernel";
+export type { DeviceSettings } from "../domain/devices";
+
+interface InputHolder {
+  state: InputState;
+  listener: ((state: InputState) => void) | null;
+}
 
 const RELEASE_REPO = "pithings/unkernel";
 const DEFAULT_GH_PROXY = "https://gh-proxy.org/";
@@ -67,6 +80,10 @@ export class KernelSession {
     private readonly kernel: KernelHandle,
     public readonly audio: AudioOut,
     private readonly volumeRef: { value: number },
+    public readonly audioIn: AudioIn | undefined,
+    public readonly camera: Camera | undefined,
+    private readonly input: InputHolder,
+    private readonly deviceListeners: Set<() => void>,
     public guestUser?: string,
   ) {}
 
@@ -83,6 +100,7 @@ export class KernelSession {
     onProgress: (p: BootProgress) => void,
     tailscale?: TailscaleBoot,
     audioOptions?: AudioBootOptions,
+    devices: DeviceSettings = DEFAULT_DEVICE_SETTINGS,
   ): Promise<KernelSession> {
     let spec = tailscale?.spec;
     if (spec) {
@@ -97,6 +115,16 @@ export class KernelSession {
     const audio = createAudioOut(audioOutOptions);
     const volume = { value: clampVolume(initialVolume ?? 1) };
     const sound = createVolumeSink(audio, volume);
+    const deviceListeners = new Set<() => void>();
+    const notifyDevices = (): void => {
+      for (const listener of deviceListeners) listener();
+    };
+    const audioIn = devices.microphone ? createAudioIn({ onChange: notifyDevices }) : undefined;
+    const camera = devices.camera ? createCamera({ onChange: notifyDevices }) : undefined;
+    const input: InputHolder = {
+      state: { keyboard: false, mouse: false, tablet: false },
+      listener: null,
+    };
     const start = (distro: string | BlockDevice) =>
       createKernel({
         distro,
@@ -107,11 +135,18 @@ export class KernelSession {
           ...(spec ? { tailscale: spec } : {}),
         },
         ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
-        sound,
+        sound: devices.sound ? sound : undefined,
+        soundIn: audioIn,
+        camera,
         usb: true,
-        display: DISPLAY_SIZE,
-        gl: true,
+        display: devices.display ? DISPLAY_SIZE : undefined,
+        onInput: (state) => {
+          input.state = state;
+          input.listener?.(state);
+        },
+        gl: devices.gl,
         gpu: true,
+        vk: devices.vk,
         va: true,
         onProgress,
       });
@@ -132,14 +167,14 @@ export class KernelSession {
         latest = await resolveDistro();
         kernel = await start(latest.url);
       }
-      const session = new KernelSession(kernel, audio, volume);
+      const session = new KernelSession(kernel, audio, volume, audioIn, camera, input, deviceListeners);
       await session.ensureGuestUser();
       void refreshDistroCache(resolveDistro, latest).catch((err) => {
         console.warn("[webterm] distro cache update failed:", err);
       });
       return session;
     } catch (err) {
-      await audio.close();
+      await Promise.allSettled([audio.close(), audioIn?.close(), camera?.close()]);
       throw err;
     }
   }
@@ -150,6 +185,26 @@ export class KernelSession {
 
   get usb(): Usb | undefined {
     return this.kernel.usb;
+  }
+
+  get evdev(): Evdev | undefined {
+    return this.kernel.evdev;
+  }
+
+  get inputState(): InputState {
+    return this.input.state;
+  }
+
+  onInput(listener: (state: InputState) => void): () => void {
+    this.input.listener = listener;
+    return () => {
+      if (this.input.listener === listener) this.input.listener = null;
+    };
+  }
+
+  onDeviceChange(listener: () => void): () => void {
+    this.deviceListeners.add(listener);
+    return () => this.deviceListeners.delete(listener);
   }
 
   displaySize(): { width: number; height: number } | null {
@@ -188,12 +243,12 @@ export class KernelSession {
 
   async stop(): Promise<void> {
     await this.kernel.stop();
-    await this.audio.close();
+    await Promise.all([this.audio.close(), this.audioIn?.close(), this.camera?.close()]);
   }
 
   async stopAndResetData(): Promise<void> {
     await this.kernel.stop();
-    await this.audio.close();
+    await Promise.all([this.audio.close(), this.audioIn?.close(), this.camera?.close()]);
     await resetDataDisk();
   }
 

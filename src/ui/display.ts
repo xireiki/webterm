@@ -1,3 +1,4 @@
+import { domButtonToLinux, domCodeToLinux, type Evdev } from "unkernel";
 import type { KernelSession } from "../services/kernel";
 
 export class GraphicsView {
@@ -8,9 +9,28 @@ export class GraphicsView {
   private session: KernelSession | null = null;
   private frameId = 0;
   private visible = false;
+  private lastX = 0;
+  private lastY = 0;
+  private pointerKnown = false;
 
   constructor(private readonly onFocusTerminal: () => void) {
-    this.panel.addEventListener("pointerdown", () => this.onFocusTerminal());
+    this.canvas.tabIndex = 0;
+    this.canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e));
+    this.canvas.addEventListener("pointermove", (e) => this.onPointerMove(e));
+    this.canvas.addEventListener("pointerup", (e) => this.onPointerUp(e));
+    this.canvas.addEventListener("pointercancel", (e) => this.onPointerUp(e));
+    this.canvas.addEventListener("pointerenter", (e) => {
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+      this.pointerKnown = true;
+    });
+    this.canvas.addEventListener("wheel", (e) => this.onWheel(e), { passive: false });
+    this.canvas.addEventListener("keydown", (e) => this.onKey(e, true));
+    this.canvas.addEventListener("keyup", (e) => this.onKey(e, false));
+    this.canvas.addEventListener("blur", () => this.releaseAll());
+    this.canvas.addEventListener("contextmenu", (e) => {
+      if (this.hasInput()) e.preventDefault();
+    });
   }
 
   get isOpen(): boolean {
@@ -22,6 +42,7 @@ export class GraphicsView {
   }
 
   detach(): void {
+    this.releaseAll();
     this.session = null;
     this.setVisible(false);
   }
@@ -36,11 +57,106 @@ export class GraphicsView {
     this.panel.classList.toggle("open", open);
     cancelAnimationFrame(this.frameId);
     if (open) {
+      this.pointerKnown = false;
       this.draw();
       this.onFocusTerminal();
     } else {
       this.frameId = 0;
+      this.releaseAll();
+      this.canvas.blur();
     }
+  }
+
+  private input(): Evdev | undefined {
+    const evdev = this.session?.evdev;
+    if (!evdev) return undefined;
+    return evdev.keyboardOpen || evdev.mouseOpen || evdev.tabletOpen ? evdev : undefined;
+  }
+
+  private hasInput(): boolean {
+    return this.input() !== undefined;
+  }
+
+  private releaseAll(): void {
+    this.session?.evdev?.releaseAll();
+  }
+
+  private moveAbsolute(evdev: Evdev, e: PointerEvent): void {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    evdev.moveTo((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+  }
+
+  private onPointerDown(e: PointerEvent): void {
+    const evdev = this.input();
+    if (!evdev) {
+      this.onFocusTerminal();
+      return;
+    }
+    this.canvas.focus({ preventScroll: true });
+    this.lastX = e.clientX;
+    this.lastY = e.clientY;
+    this.pointerKnown = true;
+    this.canvas.setPointerCapture(e.pointerId);
+    if (evdev.tabletOpen) this.moveAbsolute(evdev, e);
+    const button = domButtonToLinux(e.button);
+    if (button === undefined) return;
+    if (evdev.tabletOpen) evdev.tabletButton(button, true);
+    else if (evdev.mouseOpen) evdev.button(button, true);
+    e.preventDefault();
+  }
+
+  private onPointerMove(e: PointerEvent): void {
+    const evdev = this.input();
+    if (!evdev) return;
+    if (evdev.tabletOpen) {
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+      this.moveAbsolute(evdev, e);
+      return;
+    }
+    if (!evdev.mouseOpen) return;
+    if (!this.pointerKnown) {
+      this.pointerKnown = true;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+      return;
+    }
+    const dx = e.clientX - this.lastX;
+    const dy = e.clientY - this.lastY;
+    this.lastX = e.clientX;
+    this.lastY = e.clientY;
+    if (dx || dy) evdev.move(dx, dy);
+  }
+
+  private onPointerUp(e: PointerEvent): void {
+    const evdev = this.input();
+    if (!evdev) return;
+    if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+    const button = domButtonToLinux(e.button);
+    if (button === undefined) return;
+    if (evdev.tabletOpen) evdev.tabletButton(button, false);
+    else if (evdev.mouseOpen) evdev.button(button, false);
+    e.preventDefault();
+  }
+
+  private onWheel(e: WheelEvent): void {
+    const evdev = this.input();
+    if (!evdev) return;
+    const clicks = e.deltaY < 0 ? 1 : e.deltaY > 0 ? -1 : 0;
+    if (!clicks) return;
+    if (evdev.tabletOpen) evdev.tabletWheel(clicks);
+    else if (evdev.mouseOpen) evdev.wheel(clicks);
+    e.preventDefault();
+  }
+
+  private onKey(e: KeyboardEvent, down: boolean): void {
+    const evdev = this.session?.evdev;
+    if (!evdev?.keyboardOpen) return;
+    const code = domCodeToLinux(e.code);
+    if (code === undefined) return;
+    evdev.key(code, down);
+    e.preventDefault();
   }
 
   private draw(): void {

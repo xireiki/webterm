@@ -112,6 +112,7 @@
       <dialog id="tailscale-op" aria-label="Tailscale login"></dialog>
       <dialog id="keys-op" aria-label="Shortcut keys"></dialog>
       <dialog id="usb-op" aria-label="USB devices"></dialog>
+      <dialog id="devices-op" aria-label="设备"></dialog>
       <dialog id="settings-op" aria-label="Settings">
         <header class="dialog-head">
           <h3>设置</h3>
@@ -155,6 +156,17 @@
               </svg>
             </span>
             <span>USB 设备</span>
+          </button>
+          <button id="settings-devices-btn" type="button" title="Devices" aria-label="Devices" disabled>
+            <span class="settings-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 4.5h12M2 8h12M2 11.5h12"/>
+                <circle cx="5.5" cy="4.5" r="1.4" fill="currentColor"/>
+                <circle cx="10.5" cy="8" r="1.4" fill="currentColor"/>
+                <circle cx="6.5" cy="11.5" r="1.4" fill="currentColor"/>
+              </svg>
+            </span>
+            <span>设备</span>
           </button>
           <button id="settings-display-btn" type="button" title="Display" aria-label="Toggle display" disabled>
             <span class="settings-icon">

@@ -3,6 +3,7 @@ import type { AudioSettings } from "./domain/audio";
 import { DEFAULT_CONFIG } from "./domain/keys-config";
 import { loadAudioSettings, saveAudioSettings } from "./services/audio";
 import { exportBackup, importBackup } from "./services/backup";
+import { loadDeviceSettings, saveDeviceSettings } from "./services/devices";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
 import { registerServiceWorker } from "./services/pwa";
@@ -11,6 +12,7 @@ import { loadWispServers } from "./services/wisp";
 import { openAudioDialog } from "./ui/audio-dialog";
 import { BootScreen } from "./ui/boot";
 import { bindDialog } from "./ui/dialog";
+import { openDevicesDialog } from "./ui/devices-dialog";
 import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
@@ -26,6 +28,7 @@ const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
 const displayBtn = document.querySelector<HTMLButtonElement>("#display-btn")!;
 const settingsDisplayBtn = document.querySelector<HTMLButtonElement>("#settings-display-btn")!;
+const settingsDevicesBtn = document.querySelector<HTMLButtonElement>("#settings-devices-btn")!;
 const audioBtn = document.querySelector<HTMLButtonElement>("#audio-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
@@ -245,6 +248,7 @@ async function boot(): Promise<void> {
         }
       : undefined;
     const audioSettings = loadAudioSettings();
+    const deviceSettings = loadDeviceSettings();
     const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p), tailscale, {
       ...audioSettings,
       onChange: () => {
@@ -253,7 +257,7 @@ async function boot(): Promise<void> {
           updateAudioButton();
         }
       },
-    });
+    }, deviceSettings);
     session = s;
     graphics.attach(s);
     clearInterval(displayTimer);
@@ -281,6 +285,7 @@ async function boot(): Promise<void> {
       backupMenuBtn.disabled = true;
       backupBtn.disabled = true;
       importBtn.disabled = true;
+      settingsDevicesBtn.disabled = true;
       clearInterval(displayTimer);
       displayTimer = undefined;
       graphics.detach();
@@ -329,6 +334,18 @@ async function boot(): Promise<void> {
     importBtn.disabled = false;
     clearDataBtn.disabled = false;
     keysBtn.disabled = false;
+    settingsDevicesBtn.disabled = false;
+    settingsDevicesBtn.onclick = () => {
+      if (!session) return;
+      openDevicesDialog({
+        settings: loadDeviceSettings(),
+        states: () => ({ microphone: session?.audioIn?.state, camera: session?.camera?.state }),
+        onSave: saveDeviceSettings,
+        onRetryMicrophone: () => session?.audioIn?.retry(),
+        onRetryCamera: () => session?.camera?.retry(),
+        subscribe: (listener) => session!.onDeviceChange(listener),
+      });
+    };
     bootScreen.done();
     tabs = new TerminalTabs(session, applyInputModifiers);
     await tabs.createTab();

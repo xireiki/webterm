@@ -411,6 +411,10 @@ body {
   display: flex;
 }
 
+#display-canvas:focus {
+  outline: none;
+}
+
 #display-canvas {
   max-width: 100%;
   max-height: 100%;
@@ -829,6 +833,36 @@ body {
 .fm-section-title {
   margin: 4px 0 0;
   font-size: 13px;
+  color: var(--accent);
+}
+
+.device-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 10px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.device-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.device-status-row button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  padding: 2px 8px;
+}
+
+.device-status-row button:hover {
+  border-color: var(--accent);
   color: var(--accent);
 }
 
