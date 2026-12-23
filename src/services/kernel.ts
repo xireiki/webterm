@@ -13,17 +13,31 @@ import {
 export type { BootProgress, Pty };
 
 const RELEASE_REPO = "pithings/unkernel";
-const GH_PROXY = "https://gh-proxy.org/";
+const DEFAULT_GH_PROXY = "https://gh-proxy.org/";
+const GH_PROXY = (import.meta.env.VITE_GH_PROXY || DEFAULT_GH_PROXY).replace(/\/+$/, "") + "/";
+const RELEASE_TAG = import.meta.env.VITE_UNKERNEL_RELEASE_TAG || "";
 export const GUEST_USER = "term";
 
+async function resolveReleaseTag(): Promise<string> {
+  const api = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
+  let lastError: unknown;
+  for (const url of [`${GH_PROXY}${api}`, api]) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(`failed to resolve latest unkernel release (${res.status})`);
+      const { tag_name } = (await res.json()) as { tag_name?: unknown };
+      if (typeof tag_name !== "string" || !tag_name) throw new Error("latest unkernel release has no tag");
+      return tag_name;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("failed to resolve latest unkernel release");
+}
+
 async function resolveDistroUrl(): Promise<string> {
-  const res = await fetch(`${GH_PROXY}https://api.github.com/repos/${RELEASE_REPO}/releases/latest`, {
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error(`failed to resolve latest unkernel release (${res.status})`);
-  const { tag_name } = (await res.json()) as { tag_name?: unknown };
-  if (typeof tag_name !== "string" || !tag_name) throw new Error("latest unkernel release has no tag");
-  return `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag_name)}/alpine.erofs`;
+  const tag = RELEASE_TAG || (await resolveReleaseTag());
+  return `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag)}/alpine.erofs`;
 }
 
 export class KernelSession {
