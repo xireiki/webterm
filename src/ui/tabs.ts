@@ -57,6 +57,8 @@ interface Tab {
   pane: HTMLElement;
   observer: ResizeObserver;
   pty: Pty | null;
+  outputReader: ReadableStreamDefaultReader<Uint8Array> | null;
+  pendingWrite: (() => void) | null;
   pending: string[];
   closing: boolean;
 }
@@ -67,11 +69,16 @@ export class TerminalTabs {
   private nextId = 0;
   private tabs: Tab[] = [];
   private active: Tab | null = null;
+  private kernelExited = false;
 
   constructor(
     private readonly session: KernelSession,
     private readonly transformInput: (data: string) => string = (data) => data,
-  ) {}
+  ) {
+    void session.exited.then(() => {
+      this.kernelExited = true;
+    });
+  }
 
   sendActiveInput(data: string): void {
     this.active?.term.input(data);
@@ -121,22 +128,38 @@ export class TerminalTabs {
 
   private async pumpOutput(tab: Tab, pty: Pty): Promise<void> {
     const reader = pty.output.getReader();
+    tab.outputReader = reader;
     const decoder = new TextDecoder();
     try {
       while (!tab.closing) {
         const { done, value } = await reader.read();
         if (done) break;
-        await new Promise<void>((resolve) => tab.term.write(decoder.decode(value, { stream: true }), resolve));
+        await new Promise<void>((resolve) => {
+          if (tab.closing) {
+            resolve();
+            return;
+          }
+          tab.pendingWrite = resolve;
+          tab.term.write(decoder.decode(value, { stream: true }), () => {
+            tab.pendingWrite = null;
+            resolve();
+          });
+        });
       }
     } catch (err) {
       if (!tab.closing) tab.term.writeln(`\r\n[connection error: ${(err as Error).message}]`);
     }
+    if (tab.outputReader === reader) tab.outputReader = null;
     if (!tab.closing) this.closeTab(tab);
   }
 
   private closeTab(tab: Tab): void {
     if (tab.closing) return;
     tab.closing = true;
+    tab.outputReader?.cancel().catch(() => {});
+    tab.outputReader = null;
+    tab.pendingWrite?.();
+    tab.pendingWrite = null;
     tab.pty?.close().catch(() => {});
     tab.pty = null;
     tab.observer.disconnect();
@@ -150,7 +173,7 @@ export class TerminalTabs {
       if (next) this.selectTab(next);
     }
     this.renderTabs();
-    if (this.tabs.length === 0) void this.createTab();
+    if (this.tabs.length === 0 && !this.kernelExited) void this.createTab();
   }
 
   async createTab(): Promise<void> {
@@ -169,6 +192,8 @@ export class TerminalTabs {
       pane: document.createElement("div"),
       observer: new ResizeObserver(() => {}),
       pty: null,
+      outputReader: null,
+      pendingWrite: null,
       pending: [],
       closing: false,
     };
