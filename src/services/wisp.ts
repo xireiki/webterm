@@ -1,4 +1,4 @@
-export const DEFAULT_WISP_SERVERS = ["wss://wisp.mercurywork.shop/", "wss://wisp.unkernel.dev:6680/"];
+export const DEFAULT_WISP_SERVERS = ["wss://wisp.mercurywork.shop/"];
 const WISP_STORAGE_KEY = "webterm.wisp";
 
 export function loadWispServers(): string[] {
