@@ -16,6 +16,7 @@ import {
   type Subprocess,
   type TailscaleEvent,
   type TailscaleSpec,
+  type Usb,
 } from "unkernel";
 export type { AudioOutState, BootProgress, Pty };
 
@@ -87,6 +88,7 @@ export class KernelSession {
         },
         ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
         sound: audio,
+        usb: true,
         onProgress,
       });
       const session = new KernelSession(kernel, audio);
@@ -100,6 +102,10 @@ export class KernelSession {
 
   get exited(): Promise<ExitResult> {
     return this.kernel.exited;
+  }
+
+  get usb(): Usb | undefined {
+    return this.kernel.usb;
   }
 
   exec(file: string, args: readonly string[], opts?: ExecOptions & { encoding?: "utf8" }): Promise<ExecResult<string>>;

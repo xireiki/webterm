@@ -1,3 +1,4 @@
+import { webUsbBlocker } from "unkernel";
 import { DEFAULT_CONFIG } from "./domain/keys-config";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
@@ -10,6 +11,7 @@ import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/
 import { renderReadyStatus, setAudioStatus, setStatus, setStatusError } from "./ui/status";
 import { setTailscaleAuthURL, setTailscaleStatus, setTailscaleUnavailable } from "./ui/tailscale";
 import { TerminalTabs } from "./ui/tabs";
+import { openUsbDialog } from "./ui/usb-dialog";
 import { openWispDialog } from "./ui/wisp-dialog";
 import "./style.css";
 
@@ -133,6 +135,10 @@ async function boot(): Promise<void> {
         }
         setAudioStatus(audio.state, audio.muted);
       },
+      () => {
+        if (session) openUsbDialog(session);
+      },
+      webUsbBlocker(),
     );
     setAudioStatus(s.audio.state, s.audio.muted);
     newTabBtn.disabled = false;

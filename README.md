@@ -14,6 +14,7 @@
 - 图形化磁盘文件管理器：浏览、预览、编辑文本文件、上传、下载、新建文件夹、重命名、删除
 - 文件管理操作：权限（chmod）、所有者（chown）、ACL（Access / Default）、文件属性（chattr）
 - 内置内核启动进度环，显示下载、编译、启动等阶段
+- 支持通过 WebUSB 将 USB 设备透传到 guest（仅 Chromium 系桌面浏览器，HID、存储、音视频等受保护接口类不可用）
 - 支持作为 PWA 安装到桌面/主屏幕，离线时可打开应用外壳
 
 ## 环境要求
@@ -61,6 +62,7 @@ pnpm test
 - 文本框支持预览和编辑不超过 512 KiB 的文本文件。
 - 点击顶栏的垃圾桶图标可清除终端数据，将删除磁盘中保存的文件与修改并重新加载页面，无法恢复。
 - 点击状态栏地球图标打开网络设置：可修改 Wisp 代理，或启用 Tailscale 并配置登录服务器、auth key、主机名、子网路由与 exit node。没有 auth key 时会弹出登录链接；状态栏地球图标会显示 Tailscale 连接状态。保存设置会重新加载页面并重启内核；清除浏览器站点数据或点击“清除终端数据”不会清除 Tailscale 配置与节点身份，可在网络设置中勾选“忘记此设备”清除。
+- 点击状态栏 USB 图标打开 USB 设备面板：点击“连接 USB 设备”并在浏览器弹窗中选择设备，guest 内可用 `lsusb`、`adb`、`/dev/ttyUSB0` 等访问；设备断开后会自动从端口移除。受 WebUSB 限制，U 盘、键鼠、摄像头、声卡等受保护接口类设备不会透传到 guest；Firefox、Safari 等非 Chromium 浏览器不支持 WebUSB，按钮会被禁用。
 - 移动端底部显示 Termux 风格快捷按键，键位由 guest 内的 `~/.webterm/webterm.properties` 配置，格式与 Termux 的 `extra-keys` 相同：
 
   ```
