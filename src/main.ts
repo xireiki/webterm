@@ -18,19 +18,9 @@ const bootScreen = new BootScreen();
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
 
-type VirtualKeyboard = EventTarget & { overlaysContent: boolean; boundingRect: DOMRectReadOnly };
-
-const vk = (navigator as Navigator & { virtualKeyboard?: VirtualKeyboard }).virtualKeyboard;
-if (vk) {
-  vk.overlaysContent = true;
-  vk.addEventListener("geometrychange", syncAppHeight);
-}
-
 function syncAppHeight(): void {
   const viewport = Math.min(window.innerHeight, window.visualViewport?.height ?? window.innerHeight);
-  const keyboard = vk ? Math.max(0, vk.boundingRect.height) : 0;
-  const height = Math.max(0, Math.round(viewport - keyboard));
-  document.documentElement.style.setProperty("--app-height", `${height}px`);
+  document.documentElement.style.setProperty("--app-height", `${Math.max(0, Math.round(viewport))}px`);
 }
 
 function isEditable(el: Element | null): boolean {

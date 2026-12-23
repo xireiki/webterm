@@ -19,6 +19,8 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font);
@@ -313,6 +315,8 @@ body {
 
 .pane .xterm-viewport {
   background: transparent !important;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 #file-manager,
