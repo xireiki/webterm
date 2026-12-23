@@ -37,10 +37,7 @@ function runDataJob<T>(job: DataJob, { onProgress }: DataJobOptions = {}): Promi
 }
 
 async function opfsSupported(): Promise<boolean> {
-  if (!(await opfsAvailable())) return false;
-  if (typeof FileSystemFileHandle === "undefined") return false;
-  const proto = FileSystemFileHandle.prototype as unknown as { createSyncAccessHandle?: unknown };
-  return typeof proto.createSyncAccessHandle === "function";
+  return opfsAvailable();
 }
 
 async function diskState(): Promise<{ idb: DataDiskInfo; opfs: DataDiskInfo | null }> {
@@ -72,7 +69,12 @@ export async function prepareDataDisk(options: DataJobOptions = {}): Promise<Dat
     return "opfs";
   }
   if (idb.exists && idb.complete && !idb.fenced) {
-    await runDataJob({ op: "migrate" }, options);
+    try {
+      await runDataJob({ op: "migrate" }, options);
+    } catch (err) {
+      if ((err as Error)?.name === "OpfsUnavailableError") return "idb";
+      throw err;
+    }
     clearMovedInBackground();
     return "opfs";
   }
@@ -83,12 +85,16 @@ export async function prepareDataDisk(options: DataJobOptions = {}): Promise<Dat
 export async function importDataDiskToActiveBackend(bytes: Uint8Array): Promise<DataDiskBackend> {
   const backend = await resolveDataDiskBackend();
   if (backend === "opfs") {
-    await runDataJob({ op: "import", bytes });
-    await resetDataDisk({ backend: "idb" });
-  } else {
-    await importDataDisk(bytes, { backend: "idb" });
+    try {
+      await runDataJob({ op: "import", bytes });
+      await resetDataDisk({ backend: "idb" });
+      return "opfs";
+    } catch (err) {
+      if ((err as Error)?.name !== "OpfsUnavailableError") throw err;
+    }
   }
-  return backend;
+  await importDataDisk(bytes, { backend: "idb" });
+  return "idb";
 }
 
 export async function resetAllDataDisks(): Promise<void> {
