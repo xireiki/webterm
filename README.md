@@ -45,6 +45,12 @@ pnpm preview
 pnpm typecheck
 ```
 
+运行单元测试：
+
+```sh
+pnpm test
+```
+
 ## 使用说明
 
 打开页面后会自动下载并启动内核，完成后进入终端，默认用户为 `term`。`root` 和 `term` 用户的密码均为 `term`。
@@ -66,15 +72,19 @@ pnpm typecheck
 
 ```
 index.html        页面结构与启动样式
-src/main.ts       内核启动、终端标签页、状态栏
-src/files.ts      图形化文件管理器
-src/style.css     界面样式
+src/
+  main.ts         入口：组装服务与界面，处理启动、状态和生命周期
+  style.css       界面样式
+  domain/         纯领域逻辑：路径、格式化、ACL 编解码、快捷按键配置
+  services/       基础设施：内核生命周期、磁盘访问、客户机配置、Wisp、PWA
+  ui/             界面：启动屏、终端标签页、快捷按键、文件管理器、表单和状态栏
 public/
   kwfs            ACL 辅助程序（由 tools/kwfs.c 构建）
   manifest.webmanifest  PWA 清单
   sw.js           Service Worker，离线缓存应用外壳
   icons/          PWA 图标
 tools/kwfs.c      getxattr / setxattr / removexattr 辅助工具源码
+tests/            领域逻辑单元测试
 ```
 
 ## 数据与存储
