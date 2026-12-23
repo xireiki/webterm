@@ -7,7 +7,7 @@ import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
-import { renderReadyStatus, setStatus, setStatusError } from "./ui/status";
+import { renderReadyStatus, setAudioStatus, setStatus, setStatusError } from "./ui/status";
 import { setTailscaleAuthURL, setTailscaleStatus, setTailscaleUnavailable } from "./ui/tailscale";
 import { TerminalTabs } from "./ui/tabs";
 import { openWispDialog } from "./ui/wisp-dialog";
@@ -96,7 +96,11 @@ async function boot(): Promise<void> {
           onUnavailable: setTailscaleUnavailable,
         }
       : undefined;
-    const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p), tailscale);
+    const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p), tailscale, {
+      onChange: () => {
+        if (session) setAudioStatus(session.audio.state, session.audio.muted);
+      },
+    });
     session = s;
     try {
       let config = await loadKeysConfig(session);
@@ -112,9 +116,25 @@ async function boot(): Promise<void> {
       setStatus(`kernel exited (${res.kind}, code ${res.code})`);
       newTabBtn.disabled = true;
     });
-    renderReadyStatus(loadWispServers(), openWispDialog, () => {
-      if (session) void openDiskBrowser(session, `/home/${session.guestUser ?? "user"}`);
-    });
+    renderReadyStatus(
+      loadWispServers(),
+      openWispDialog,
+      () => {
+        if (session) void openDiskBrowser(session, `/home/${session.guestUser ?? "user"}`);
+      },
+      () => {
+        const audio = session?.audio;
+        if (!audio) return;
+        if (audio.state === "idle" || audio.state === "waiting") {
+          audio.muted = false;
+          audio.resume();
+        } else {
+          audio.muted = !audio.muted;
+        }
+        setAudioStatus(audio.state, audio.muted);
+      },
+    );
+    setAudioStatus(s.audio.state, s.audio.muted);
     newTabBtn.disabled = false;
     clearDataBtn.disabled = false;
     keysBtn.disabled = false;

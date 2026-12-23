@@ -169,6 +169,7 @@ body {
 }
 
 .status-disk,
+.status-audio,
 .status-wisp {
   display: inline-flex;
   align-items: center;
@@ -185,15 +186,37 @@ body {
 }
 
 .status-disk:hover:not(:disabled),
+.status-audio:hover:not(:disabled),
 .status-wisp:hover:not(:disabled) {
   background: var(--accent);
   color: var(--bg);
 }
 
 .status-disk:disabled,
+.status-audio:disabled,
 .status-wisp:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.status-audio.audio-waiting {
+  color: #ffb86b;
+}
+
+.status-audio.audio-running {
+  color: var(--accent);
+}
+
+.status-audio .audio-mute {
+  display: none;
+}
+
+.status-audio.muted .audio-mute {
+  display: block;
+}
+
+.status-audio.muted .audio-waves {
+  display: none;
 }
 
 .status-wisp.tailscale-pending {
@@ -213,6 +236,7 @@ body {
 }
 
 .status-disk svg,
+.status-audio svg,
 .status-wisp svg {
   display: block;
   width: 100%;

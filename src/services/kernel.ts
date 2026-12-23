@@ -1,7 +1,11 @@
 import {
+  createAudioOut,
   createKernel,
   loadTailscale,
   resetDataDisk,
+  type AudioOut,
+  type AudioOutOptions,
+  type AudioOutState,
   type BootProgress,
   type ExecOptions,
   type ExecResult,
@@ -13,7 +17,7 @@ import {
   type TailscaleEvent,
   type TailscaleSpec,
 } from "unkernel";
-export type { BootProgress, Pty };
+export type { AudioOutState, BootProgress, Pty };
 
 const RELEASE_REPO = "pithings/unkernel";
 const DEFAULT_GH_PROXY = "https://gh-proxy.org/";
@@ -50,12 +54,17 @@ export interface TailscaleBoot {
 }
 
 export class KernelSession {
-  private constructor(private readonly kernel: KernelHandle, public guestUser?: string) {}
+  private constructor(
+    private readonly kernel: KernelHandle,
+    public readonly audio: AudioOut,
+    public guestUser?: string,
+  ) {}
 
   static async boot(
     servers: string[],
     onProgress: (p: BootProgress) => void,
     tailscale?: TailscaleBoot,
+    audioOptions?: AudioOutOptions,
   ): Promise<KernelSession> {
     let spec = tailscale?.spec;
     if (spec) {
@@ -66,20 +75,27 @@ export class KernelSession {
         tailscale?.onUnavailable?.(err instanceof Error ? err.message : String(err));
       }
     }
-    const kernel = await createKernel({
-      distro: await resolveDistroUrl(),
-      disks: [{ kind: "data", template: "bundled" }],
-      net: {
-        kind: "net",
-        backend: { kind: "wisp", servers },
-        ...(spec ? { tailscale: spec } : {}),
-      },
-      ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
-      onProgress,
-    });
-    const session = new KernelSession(kernel);
-    await session.ensureGuestUser();
-    return session;
+    const audio = createAudioOut(audioOptions);
+    try {
+      const kernel = await createKernel({
+        distro: await resolveDistroUrl(),
+        disks: [{ kind: "data", template: "bundled" }],
+        net: {
+          kind: "net",
+          backend: { kind: "wisp", servers },
+          ...(spec ? { tailscale: spec } : {}),
+        },
+        ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
+        sound: audio,
+        onProgress,
+      });
+      const session = new KernelSession(kernel, audio);
+      await session.ensureGuestUser();
+      return session;
+    } catch (err) {
+      await audio.close();
+      throw err;
+    }
   }
 
   get exited(): Promise<ExitResult> {
@@ -103,6 +119,7 @@ export class KernelSession {
 
   async stopAndResetData(): Promise<void> {
     await this.kernel.stop();
+    await this.audio.close();
     await resetDataDisk();
   }
 
