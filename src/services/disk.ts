@@ -50,20 +50,35 @@ export class DiskService {
 dir=$1
 for f in "$dir"/* "$dir"/.[!.]* "$dir"/..?*; do
   [ -e "$f" ] || [ -L "$f" ] || continue
-  s=$(stat -c '%F|%A|%a|%s|%U|%G|%Y' "$f" 2>/dev/null) || s='unknown|----------|0|0|?|?|0'
+  s=$(stat -c '%F
+%A
+%a
+%s
+%U
+%G
+%Y' "$f" 2>/dev/null) || s='unknown
+----------
+0
+0
+?
+?
+0'
   b=$(printf '%s' "\${f##*/}" | base64 | tr -d '\\n')
-  printf '%s|%s\\n' "$s" "$b"
+  printf '%s\\0%s\\0' "$s" "$b"
 done
 `;
     const res = await this.session.exec("sh", ["-c", script, "sh", path], { user: "root" });
     if (res.exitCode !== 0) throw new Error(res.stderr.trim() || `list exited ${res.exitCode}`);
     const out: Entry[] = [];
-    for (const line of res.stdout.split("\n")) {
-      if (!line) continue;
-      const parts = line.split("|");
-      if (parts.length < 8) continue;
-      const [kind, perms, mode, size, owner, group, mtime, ...rest] = parts;
-      const name = this.decodeBase64(rest.join("|"));
+    const fields = res.stdout.split("\0");
+    for (let i = 0; i + 1 < fields.length; i += 2) {
+      const info = fields[i];
+      const encodedName = fields[i + 1];
+      if (!info || !encodedName) continue;
+      const parts = info.split("\n");
+      if (parts.length < 7) continue;
+      const [kind, perms, mode, size, owner, group, mtime] = parts;
+      const name = this.decodeBase64(encodedName);
       const type: Entry["type"] =
         kind === "directory" ? "dir" : kind === "regular file" ? "file" : kind === "symbolic link" ? "link" : "other";
       out.push({

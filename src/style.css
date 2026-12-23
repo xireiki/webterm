@@ -144,6 +144,10 @@ body {
   flex: none;
 }
 
+.status-text:empty {
+  display: none;
+}
+
 .status-disk,
 .status-wisp {
   display: inline-flex;

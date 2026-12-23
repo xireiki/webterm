@@ -5,10 +5,22 @@ export function setStatus(text: string, title = text): void {
   statusEl.title = title;
 }
 
+export function setStatusError(text: string): void {
+  const textEl = statusEl.querySelector<HTMLElement>(".status-text");
+  if (!textEl) {
+    setStatus(text);
+    return;
+  }
+  textEl.textContent = text;
+  textEl.title = text;
+  statusEl.title = text;
+}
+
 export function renderReadyStatus(wispServers: string[], onWisp: () => void, onDisk: () => void): void {
   statusEl.removeAttribute("title");
   statusEl.innerHTML =
     '<span class="status-dot" title="alpine ready"></span>' +
+    '<span class="status-text"></span>' +
     '<button class="status-wisp" type="button" aria-label="Wisp servers">' +
     '<svg viewBox="0 0 16 16" aria-hidden="true">' +
     '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/>' +

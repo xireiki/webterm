@@ -6,7 +6,7 @@ import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
-import { renderReadyStatus, setStatus } from "./ui/status";
+import { renderReadyStatus, setStatus, setStatusError } from "./ui/status";
 import { TerminalTabs } from "./ui/tabs";
 import { openWispDialog } from "./ui/wisp-dialog";
 import "./style.css";
@@ -64,7 +64,7 @@ clearDataBtn.addEventListener("click", () => {
       location.reload();
     } catch (err) {
       console.error(err);
-      setStatus(`failed to clear data: ${(err as Error).message}`);
+      setStatusError(`failed to clear data: ${(err as Error).message}`);
       clearDataBtn.disabled = false;
     }
   })();
