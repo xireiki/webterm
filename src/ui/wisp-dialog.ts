@@ -6,20 +6,8 @@ import {
   savedTailscaleExitNode,
 } from "../services/tailscale";
 import { isWispAddress, loadWispServers, saveWispServers } from "../services/wisp";
-import { openDialogForm, textAreaField, textField } from "./form";
+import { openDialogForm, switchField, textAreaField, textField } from "./form";
 import { currentTailscaleAuthURL, tailscaleStatusLines } from "./tailscale";
-
-function checkboxField(label: string, checked = false): { wrap: HTMLElement; input: HTMLInputElement } {
-  const wrap = document.createElement("label");
-  wrap.className = "fm-check";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  const span = document.createElement("span");
-  span.textContent = label;
-  wrap.append(input, span);
-  return { wrap, input };
-}
 
 export function openWispDialog(): void {
   const dialog = document.querySelector<HTMLDialogElement>("#wisp-op")!;
@@ -36,7 +24,7 @@ export function openWispDialog(): void {
   tsHint.textContent =
     "启用后 guest 加入 tailnet，可通过 100.x 地址或 MagicDNS 名称访问 tailnet 设备，其他流量仍走 Wisp；选择 exit node 时，其他流量改走该节点。";
   const settings = loadTailscaleSettings();
-  const enabled = checkboxField("启用 Tailscale", settings.enabled);
+  const enabled = switchField("启用 Tailscale", settings.enabled);
   const controlURL = textField("登录服务器", settings.controlURL, "text", "留空使用 Tailscale 官方服务器");
   const controlPublicKey = textField("登录服务器公钥（headscale）", settings.controlPublicKey, "text", "mkey:…");
   const authPlaceholder = hasSavedTailscaleAuthKey(settings.controlURL)
@@ -50,8 +38,8 @@ export function openWispDialog(): void {
   });
   const hostname = textField("主机名", settings.hostname, "text", "webterm");
   const exitNode = textField("Exit node", savedTailscaleExitNode(settings.controlURL), "text", "设备名称或 100.x 地址（可选）");
-  const acceptRoutes = checkboxField("接受子网路由", settings.acceptRoutes);
-  const forget = checkboxField("忘记此设备（清除保存的节点身份和 auth key）");
+  const acceptRoutes = switchField("接受子网路由", settings.acceptRoutes);
+  const forget = switchField("忘记此设备（清除保存的节点身份和 auth key）");
   const authNote = document.createElement("p");
   authNote.className = "fm-hint";
   authNote.textContent = "Auth key 仅保存在当前浏览器，用于下一次登录，授权成功后自动删除。";

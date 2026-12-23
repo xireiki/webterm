@@ -2,6 +2,7 @@ import type { AudioSettings } from "../domain/audio";
 import type { AudioOutState } from "../services/kernel";
 import { saveAudioSettings } from "../services/audio";
 import { bindDialog, createDialogHeader } from "./dialog";
+import { rangeProgress, sliderField } from "./form";
 
 export interface AudioDialogOptions {
   settings: AudioSettings;
@@ -16,32 +17,6 @@ function stateLabel(state: AudioOutState, muted: boolean): string {
   if (state === "waiting") return "有声音待播放，点击页面或顶栏音频按钮后开始";
   if (state === "running") return "正在播放";
   return "音频就绪，等待 guest 播放声音";
-}
-
-function volumeField(volume: number): {
-  wrap: HTMLElement;
-  row: HTMLElement;
-  input: HTMLInputElement;
-  output: HTMLOutputElement;
-} {
-  const wrap = document.createElement("label");
-  wrap.className = "fm-field";
-  const span = document.createElement("span");
-  span.textContent = "音量";
-  const row = document.createElement("div");
-  row.className = "audio-volume-row";
-  const input = document.createElement("input");
-  input.type = "range";
-  input.min = "0";
-  input.max = "100";
-  input.step = "1";
-  input.value = String(Math.round(volume * 100));
-  const output = document.createElement("output");
-  output.textContent = `${input.value}%`;
-  wrap.style.setProperty("--audio-volume", `${input.value}%`);
-  row.append(input, output);
-  wrap.append(span, row);
-  return { wrap, row, input, output };
 }
 
 function muteButton(): HTMLButtonElement {
@@ -67,7 +42,9 @@ export function openAudioDialog(options: AudioDialogOptions): void {
   hint.className = "fm-hint";
   hint.textContent = "修改立即生效并保存到当前浏览器。";
 
-  const field = volumeField(current.volume);
+  const volume = Math.round(current.volume * 100);
+  const field = sliderField("音量", { min: 0, max: 100, value: volume, output: `${volume}%` });
+  field.input.setAttribute("aria-valuetext", `${volume}%`);
   const muteBtn = muteButton();
   field.row.prepend(muteBtn);
 
@@ -94,9 +71,11 @@ export function openAudioDialog(options: AudioDialogOptions): void {
   };
 
   field.input.addEventListener("input", () => {
-    current.volume = Number(field.input.value) / 100;
-    field.output.textContent = `${field.input.value}%`;
-    field.wrap.style.setProperty("--audio-volume", `${field.input.value}%`);
+    const value = Number(field.input.value);
+    current.volume = value / 100;
+    field.output.textContent = `${value}%`;
+    field.input.setAttribute("aria-valuetext", `${value}%`);
+    rangeProgress(field.input, value / 100);
     apply();
   });
   muteBtn.addEventListener("click", () => {

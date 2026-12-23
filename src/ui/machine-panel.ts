@@ -1,12 +1,12 @@
 import {
   formatMemoryMiB,
-  memorySettingLabel,
   memoryStops,
   normalizeMachineSettings,
   type MachineSettings,
   type MachineSwap,
 } from "../domain/machine";
 import { bindDialog, createDialogHeader } from "./dialog";
+import { segmentedField, switchField } from "./form";
 
 export interface MachineRuntime {
   cpus: number;
@@ -28,14 +28,13 @@ export interface MachinePanelController {
   refresh(): void;
 }
 
-const CPU_SUGGESTED = 4;
 const CPU_MIN = 1;
 const CPU_MAX = 8;
-
-function cpuLabel(cpus: number): string {
-  if (cpus === CPU_SUGGESTED) return "4 个 CPU（建议）";
-  return cpus === 1 ? "1 个 CPU" : `${cpus} 个 CPU`;
-}
+const SWAP_OPTIONS: readonly (readonly [MachineSwap, string])[] = [
+  ["off", "关闭"],
+  ["zram", "zram"],
+  ["zswap", "zswap + 磁盘"],
+];
 
 function cpuLimitLabel(reason: string): string {
   switch (reason) {
@@ -55,22 +54,6 @@ function cpuLimitLabel(reason: string): string {
   }
 }
 
-function rangeProgress(input: HTMLInputElement, ratio: number): void {
-  input.style.setProperty("--machine-range", `${Math.min(1, Math.max(0, ratio)) * 100}%`);
-}
-
-function checkboxField(label: string, checked: boolean): { wrap: HTMLElement; input: HTMLInputElement } {
-  const wrap = document.createElement("label");
-  wrap.className = "fm-check";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  const span = document.createElement("span");
-  span.textContent = label;
-  wrap.append(input, span);
-  return { wrap, input };
-}
-
 export function initMachinePanel(options: MachinePanelOptions): MachinePanelController {
   const dialog = document.querySelector<HTMLDialogElement>("#machine-op");
   if (!dialog) return { open: () => {}, refresh: () => {} };
@@ -85,71 +68,43 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   hint.className = "fm-hint";
   hint.textContent = "保存在当前浏览器，保存后重新加载页面并重启内核。";
 
-  const cpuField = document.createElement("label");
-  cpuField.className = "fm-field";
-  const cpuName = document.createElement("span");
-  cpuName.textContent = "CPU 数量";
-  const cpuRow = document.createElement("div");
-  cpuRow.className = "machine-range-row";
-  const cpuInput = document.createElement("input");
-  cpuInput.type = "range";
-  cpuInput.min = String(CPU_MIN);
-  cpuInput.max = String(CPU_MAX);
-  cpuInput.step = "1";
-  const cpuOutput = document.createElement("output");
-  cpuRow.append(cpuInput, cpuOutput);
-  cpuField.append(cpuName, cpuRow);
+  const cpuField = segmentedField(
+    "CPU 数量",
+    Array.from({ length: CPU_MAX - CPU_MIN + 1 }, (_, i) => ({ label: String(CPU_MIN + i) })),
+    current.cpus - CPU_MIN,
+  );
 
   const cpuHint = document.createElement("p");
   cpuHint.className = "fm-hint machine-warning";
 
-  const worker = checkboxField("Worker 线程", current.worker);
+  const worker = switchField("Worker 线程", current.worker);
   const workerNote = document.createElement("p");
   workerNote.className = "fm-hint machine-note";
   workerNote.textContent = "多 CPU 时始终开启";
 
-  const memoryField = document.createElement("label");
-  memoryField.className = "fm-field";
-  const memoryName = document.createElement("span");
-  memoryName.textContent = "内存";
-  const memoryRow = document.createElement("div");
-  memoryRow.className = "machine-range-row";
-  const memoryInput = document.createElement("input");
-  memoryInput.type = "range";
-  memoryInput.min = "0";
-  memoryInput.max = String(stops.length - 1);
-  memoryInput.step = "1";
-  const memoryOutput = document.createElement("output");
-  memoryRow.append(memoryInput, memoryOutput);
-  const memoryTicks = document.createElement("div");
-  memoryTicks.className = "machine-ticks";
-  for (const stop of stops) {
-    const tick = document.createElement("span");
-    tick.textContent = formatMemoryMiB(stop);
-    memoryTicks.append(tick);
-  }
-  memoryField.append(memoryName, memoryRow, memoryTicks);
+  const memoryIndex = (() => {
+    const index =
+      current.memoryMiB === "auto" ? stops.indexOf(autoMiB) : stops.indexOf(current.memoryMiB);
+    return index >= 0 ? index : stops.indexOf(autoMiB);
+  })();
+  const memoryField = segmentedField(
+    "内存",
+    stops.map((stop) => ({ label: formatMemoryMiB(stop) })),
+    memoryIndex,
+  );
 
-  const jit = checkboxField("JIT 编译器", current.jit);
-  const verbose = checkboxField("详细启动日志", current.verbose);
+  const jit = switchField("JIT 编译器", current.jit);
+  const verbose = switchField("详细启动日志", current.verbose);
 
-  const swapField = document.createElement("label");
-  swapField.className = "fm-field";
-  const swapName = document.createElement("span");
-  swapName.textContent = "交换空间";
-  const swapInput = document.createElement("select");
-  for (const [value, label] of [
-    ["off", "关闭"],
-    ["zram", "zram"],
-    ["zswap", "zswap + 磁盘"],
-  ] as const) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    swapInput.append(option);
-  }
-  swapInput.value = current.swap;
-  swapField.append(swapName, swapInput);
+  const swapIndex = Math.max(
+    0,
+    SWAP_OPTIONS.findIndex(([value]) => value === current.swap),
+  );
+  const swapField = segmentedField(
+    "交换空间",
+    SWAP_OPTIONS.map(([, label]) => ({ label })),
+    swapIndex,
+  );
 
   const cmdlineField = document.createElement("label");
   cmdlineField.className = "fm-field";
@@ -178,7 +133,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
     current.worker = worker.input.checked;
     current.jit = jit.input.checked;
     current.verbose = verbose.input.checked;
-    current.swap = swapInput.value as MachineSwap;
+    current.swap = SWAP_OPTIONS[swapField.value()][0];
     current.cmdline = cmdlineInput.value;
     options.onSave(normalizeMachineSettings(current));
     location.reload();
@@ -186,9 +141,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   actions.append(save);
 
   const syncCpu = (): void => {
-    cpuInput.value = String(current.cpus);
-    cpuOutput.textContent = cpuLabel(current.cpus);
-    rangeProgress(cpuInput, (current.cpus - CPU_MIN) / (CPU_MAX - CPU_MIN));
+    cpuField.setValue(current.cpus - CPU_MIN);
     cpuHint.hidden = current.cpus <= 1 || !options.cpuBlocker;
     cpuHint.textContent = options.cpuBlocker
       ? "多 CPU 需要跨源隔离页面（COOP same-origin 和 COEP require-corp，通过 HTTPS 或 localhost 访问），否则会回退为 1 个 CPU。"
@@ -208,9 +161,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
     const index =
       current.memoryMiB === "auto" ? stops.indexOf(autoMiB) : stops.indexOf(current.memoryMiB);
     const safeIndex = index >= 0 ? index : stops.indexOf(autoMiB);
-    memoryInput.value = String(safeIndex);
-    memoryOutput.textContent = memorySettingLabel(current, autoMiB);
-    rangeProgress(memoryInput, stops.length > 1 ? safeIndex / (stops.length - 1) : 0);
+    memoryField.setValue(safeIndex);
   };
 
   const syncRuntime = (): void => {
@@ -232,8 +183,8 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
     }
   };
 
-  cpuInput.addEventListener("input", () => {
-    current.cpus = Number(cpuInput.value);
+  cpuField.control.addEventListener("change", () => {
+    current.cpus = cpuField.value() + CPU_MIN;
     if (current.cpus > 1) current.worker = true;
     syncCpu();
     syncWorker();
@@ -242,8 +193,8 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
     if (current.cpus === 1) current.worker = worker.input.checked;
     syncWorker();
   });
-  memoryInput.addEventListener("input", () => {
-    const stop = stops[Number(memoryInput.value)];
+  memoryField.control.addEventListener("change", () => {
+    const stop = stops[memoryField.value()];
     current.memoryMiB = stop === autoMiB ? "auto" : stop;
     syncMemory();
   });
@@ -257,14 +208,14 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   body.className = "fm-form-fields";
   body.append(
     hint,
-    cpuField,
+    cpuField.wrap,
     cpuHint,
     worker.wrap,
     workerNote,
-    memoryField,
+    memoryField.wrap,
     jit.wrap,
     verbose.wrap,
-    swapField,
+    swapField.wrap,
     cmdlineField,
     runtimeEl,
     cpuLimitEl,

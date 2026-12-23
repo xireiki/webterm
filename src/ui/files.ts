@@ -4,7 +4,7 @@ import { joinPath, parentPath, validName } from "../domain/paths";
 import { DiskService, type Entry } from "../services/disk";
 import type { KernelSession } from "../services/kernel";
 import { bindDialog } from "./dialog";
-import { openDialogForm, textAreaField, textField } from "./form";
+import { openDialogForm, switchField, textAreaField, textField } from "./form";
 
 const MAX_TEXT = 512 * 1024;
 const MAX_IMAGE = 10 * 1024 * 1024;
@@ -351,16 +351,9 @@ async function openAttrsForm(entry: Entry): Promise<void> {
   grid.className = "fm-attr-grid";
   const boxes = new Map<string, HTMLInputElement>();
   for (const [flag, desc] of ATTR_FLAGS) {
-    const label = document.createElement("label");
-    label.className = "fm-attr-item";
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = active.has(flag);
-    boxes.set(flag, cb);
-    const text = document.createElement("span");
-    text.textContent = `${flag} — ${desc}`;
-    label.append(cb, text);
-    grid.append(label);
+    const field = switchField(`${flag} — ${desc}`, active.has(flag));
+    boxes.set(flag, field.input);
+    grid.append(field.wrap);
   }
   body.append(grid);
   openDialogForm(opDialog, `文件属性 · ${entry.name}`, body, "应用", async () => {

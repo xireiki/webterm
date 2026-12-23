@@ -1,6 +1,7 @@
 import type { DeviceSettings } from "../domain/devices";
 import type { AudioInState, CameraState } from "../services/kernel";
 import { bindDialog, createDialogHeader } from "./dialog";
+import { switchField } from "./form";
 
 export interface DeviceStates {
   microphone?: AudioInState;
@@ -65,19 +66,6 @@ function cameraLabel(state: CameraState | undefined): string {
   }
 }
 
-function checkboxField(label: string, checked: boolean, disabled = false): { wrap: HTMLElement; input: HTMLInputElement } {
-  const wrap = document.createElement("label");
-  wrap.className = "fm-check";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  input.disabled = disabled;
-  const span = document.createElement("span");
-  span.textContent = label;
-  wrap.append(input, span);
-  return { wrap, input };
-}
-
 export function openDevicesDialog(options: DevicesDialogOptions): void {
   const dialog = document.querySelector<HTMLDialogElement>("#devices-op")!;
   if (dialog.open) return;
@@ -93,7 +81,7 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
 
   const inputs = new Map<keyof DeviceSettings, HTMLInputElement>();
   for (const [key, label] of LABELS) {
-    const field = checkboxField(label, current[key]);
+    const field = switchField(label, current[key]);
     inputs.set(key, field.input);
     body.append(field.wrap);
   }
