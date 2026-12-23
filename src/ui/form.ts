@@ -68,13 +68,18 @@ export function segmentedField(
   });
   side.append(control);
   wrap.append(labelEl, side);
+  const syncIndex = (): void => {
+    const checked = inputs.findIndex((input) => input.checked);
+    if (checked >= 0) control.style.setProperty("--segmented-index", String(checked));
+  };
   const setValue = (value: number): void => {
     const safe = Math.min(options.length - 1, Math.max(0, value));
     inputs.forEach((input, i) => {
       input.checked = i === safe;
     });
-    control.style.setProperty("--segmented-index", String(safe));
+    syncIndex();
   };
+  control.addEventListener("change", syncIndex);
   setValue(index);
   return {
     wrap,
