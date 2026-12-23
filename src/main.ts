@@ -22,6 +22,7 @@ const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
 const displayBtn = document.querySelector<HTMLButtonElement>("#display-btn")!;
 const settingsDisplayBtn = document.querySelector<HTMLButtonElement>("#settings-display-btn")!;
+const audioBtn = document.querySelector<HTMLButtonElement>("#audio-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
 const bootScreen = new BootScreen(() => void boot());
@@ -93,6 +94,10 @@ function updateDisplayButton(): void {
   displayBtn.classList.toggle("visible", active);
 }
 
+function updateAudioButton(): void {
+  audioBtn.classList.toggle("visible", session?.audio.state === "running");
+}
+
 function toggleDisplay(): void {
   if (!session) return;
   graphics.toggle();
@@ -144,14 +149,21 @@ async function boot(): Promise<void> {
       : undefined;
     const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p), tailscale, {
       onChange: () => {
-        if (session) setAudioStatus(session.audio.state, session.audio.muted);
+        if (session) {
+          setAudioStatus(session.audio.state, session.audio.muted);
+          updateAudioButton();
+        }
       },
     });
     session = s;
     graphics.attach(s);
     clearInterval(displayTimer);
-    displayTimer = window.setInterval(updateDisplayButton, 250);
+    displayTimer = window.setInterval(() => {
+      updateDisplayButton();
+      updateAudioButton();
+    }, 250);
     updateDisplayButton();
+    updateAudioButton();
     try {
       let config = await loadKeysConfig(session);
       if (config === null) {
@@ -171,6 +183,7 @@ async function boot(): Promise<void> {
       displayTimer = undefined;
       graphics.detach();
       displayBtn.classList.remove("visible");
+      audioBtn.classList.remove("visible");
       syncDisplayButtons();
     });
     renderReadyStatus(
@@ -189,6 +202,7 @@ async function boot(): Promise<void> {
           audio.muted = !audio.muted;
         }
         setAudioStatus(audio.state, audio.muted);
+        updateAudioButton();
       },
       () => {
         if (session) openUsbDialog(session);

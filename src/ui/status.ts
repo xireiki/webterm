@@ -39,8 +39,6 @@ function applyWispIcon(): void {
 }
 
 export function setAudioStatus(state: AudioOutState, muted: boolean): void {
-  const button = document.querySelector<HTMLButtonElement>(".status-audio");
-  if (!button) return;
   const label =
     state === "unavailable"
       ? "Audio unavailable"
@@ -53,12 +51,14 @@ export function setAudioStatus(state: AudioOutState, muted: boolean): void {
             : state === "running"
               ? "Audio playing (click to mute)"
               : "Audio ready";
-  button.disabled = state === "unavailable" || state === "closed";
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.classList.toggle("audio-waiting", state === "waiting");
-  button.classList.toggle("audio-running", state === "running" && !muted);
-  button.classList.toggle("muted", muted);
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".status-audio")) {
+    button.disabled = state === "unavailable" || state === "closed";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.classList.toggle("audio-waiting", state === "waiting");
+    button.classList.toggle("audio-running", state === "running" && !muted);
+    button.classList.toggle("muted", muted);
+  }
 }
 
 export function renderReadyStatus(
@@ -74,16 +74,17 @@ export function renderReadyStatus(
   const wispBtn = document.querySelector<HTMLButtonElement>(".status-wisp")!;
   wispTitle = `Wisp: ${wispServers.join(", ")}`;
   wispBtn.disabled = false;
-  wispBtn.addEventListener("click", onWisp);
+  wispBtn.onclick = onWisp;
   const diskBtn = document.querySelector<HTMLButtonElement>(".status-disk")!;
   diskBtn.disabled = false;
-  diskBtn.addEventListener("click", onDisk);
-  const audioBtn = document.querySelector<HTMLButtonElement>(".status-audio")!;
-  audioBtn.disabled = false;
-  audioBtn.addEventListener("click", onAudio);
+  diskBtn.onclick = onDisk;
+  for (const audioBtn of document.querySelectorAll<HTMLButtonElement>(".status-audio")) {
+    audioBtn.disabled = false;
+    audioBtn.onclick = onAudio;
+  }
   const usbBtn = document.querySelector<HTMLButtonElement>(".status-usb")!;
   usbBtn.disabled = false;
-  usbBtn.addEventListener("click", onUsb);
+  usbBtn.onclick = onUsb;
   if (usbUnavailable) {
     usbBtn.disabled = true;
     usbBtn.title = `USB unavailable: ${usbUnavailable}`;

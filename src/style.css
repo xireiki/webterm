@@ -241,7 +241,8 @@ body {
   height: 100%;
 }
 
-#display-btn {
+#display-btn,
+#audio-btn {
   display: none;
   align-self: center;
   align-items: center;
@@ -257,23 +258,27 @@ body {
   flex: none;
 }
 
-#display-btn.visible {
+#display-btn.visible,
+#audio-btn.visible {
   display: inline-flex;
 }
 
 #display-btn:hover:not(:disabled),
 #display-btn.active,
+#audio-btn:hover:not(:disabled),
 .settings-list button.active {
   background: var(--accent);
   color: var(--bg);
 }
 
-#display-btn:disabled {
+#display-btn:disabled,
+#audio-btn:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-#display-btn svg {
+#display-btn svg,
+#audio-btn svg {
   display: block;
   width: 100%;
   height: 100%;
