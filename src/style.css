@@ -552,6 +552,12 @@ body {
   outline: none;
 }
 
+#fm-preview-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .fm-editor-actions {
   display: flex;
   gap: 6px;

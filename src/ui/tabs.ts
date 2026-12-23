@@ -1,5 +1,6 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { ImageAddon } from "@xterm/addon-image";
 import type { KernelSession, Pty } from "../services/kernel";
 
 const THEME = {
@@ -198,6 +199,7 @@ export class TerminalTabs {
       closing: false,
     };
     tab.term.loadAddon(tab.fit);
+    tab.term.loadAddon(new ImageAddon());
     tab.pane.className = "pane";
     this.panesEl.append(tab.pane);
     this.tabs.push(tab);

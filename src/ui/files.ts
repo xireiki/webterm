@@ -6,6 +6,13 @@ import type { KernelSession } from "../services/kernel";
 import { openDialogForm, textAreaField, textField } from "./form";
 
 const MAX_TEXT = 512 * 1024;
+const MAX_IMAGE = 10 * 1024 * 1024;
+const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg", "avif"]);
+
+function isImage(name: string): boolean {
+  const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+  return IMAGE_EXTENSIONS.has(ext);
+}
 const ATTR_FLAGS: [string, string][] = [
   ["A", "不更新访问时间"],
   ["a", "仅追加"],
@@ -45,6 +52,7 @@ let currentPath = "/";
 let entries: Entry[] = [];
 let selected: Entry | null = null;
 let previewToken = 0;
+let previewUrl: string | null = null;
 let refreshToken = 0;
 let editing = false;
 let lastClick = { path: "", time: 0 };
@@ -139,14 +147,22 @@ function renderRows(): void {
   }
 }
 
+function clearPreviewUrl(): void {
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+}
+
 function showPreview(entry: Entry | null): void {
+  clearPreviewUrl();
   editing = false;
   editorEl.hidden = true;
   editorActions.hidden = true;
   previewBody.hidden = false;
   if (!entry) {
     previewTitle.textContent = "预览";
-    previewBody.textContent = "选择一个文本文件预览";
+    previewBody.textContent = "选择一个文件预览";
     return;
   }
   previewTitle.textContent = entry.name;
@@ -156,6 +172,27 @@ function showPreview(entry: Entry | null): void {
 async function loadPreview(entry: Entry): Promise<void> {
   const token = ++previewToken;
   if (entry.type === "dir") return;
+  if (isImage(entry.name)) {
+    if (entry.size > MAX_IMAGE) {
+      previewBody.textContent = `文件过大（${formatSize(entry.size)}），无法预览。`;
+      return;
+    }
+    try {
+      const blob = await svc().readFileBlob(entry.path);
+      if (token !== previewToken) return;
+      clearPreviewUrl();
+      const url = URL.createObjectURL(blob);
+      previewUrl = url;
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = entry.name;
+      previewBody.replaceChildren(img);
+    } catch (err) {
+      if (token !== previewToken) return;
+      previewBody.textContent = `无法读取：${errorText(err)}`;
+    }
+    return;
+  }
   if (entry.size > MAX_TEXT) {
     previewBody.textContent = `文件过大（${formatSize(entry.size)}），无法预览或编辑。`;
     return;
@@ -227,6 +264,10 @@ async function download(entry: Entry): Promise<void> {
 
 async function startEdit(entry: Entry): Promise<void> {
   if (entry.type === "dir") return;
+  if (isImage(entry.name)) {
+    setMsg("图片文件，无法编辑。", true);
+    return;
+  }
   if (entry.size > MAX_TEXT) {
     setMsg("文件过大，无法编辑。", true);
     return;
