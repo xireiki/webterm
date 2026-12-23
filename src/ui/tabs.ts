@@ -25,6 +25,9 @@ const THEME = {
   brightMagenta: "#e7b0ff",
   brightCyan: "#94fff2",
   brightWhite: "#eaffea",
+  scrollbarSliderBackground: "#2a3a2d",
+  scrollbarSliderHoverBackground: "#6f8f73",
+  scrollbarSliderActiveBackground: "#5dff7a",
 };
 
 const CURSOR_KEYS: Record<string, string> = {
