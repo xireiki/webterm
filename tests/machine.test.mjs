@@ -16,13 +16,13 @@ test("normalizeMachineSettings defaults when absent or invalid", () => {
   assert.deepEqual(normalizeMachineSettings("machine"), DEFAULT_MACHINE_SETTINGS);
 });
 
-test("normalizeMachineSettings clamps CPUs and forces worker for multiple CPUs", () => {
+test("normalizeMachineSettings clamps CPUs and always enables worker", () => {
   assert.equal(normalizeMachineSettings({ cpus: 0 }).cpus, 1);
   assert.equal(normalizeMachineSettings({ cpus: 99 }).cpus, 8);
   assert.equal(normalizeMachineSettings({ cpus: 2.6 }).cpus, 3);
   assert.equal(normalizeMachineSettings({ cpus: "4" }).cpus, DEFAULT_MACHINE_SETTINGS.cpus);
   assert.equal(normalizeMachineSettings({ cpus: 4, worker: false }).worker, true);
-  assert.equal(normalizeMachineSettings({ cpus: 1, worker: false }).worker, false);
+  assert.equal(normalizeMachineSettings({ cpus: 1, worker: false }).worker, true);
   assert.equal(normalizeMachineSettings({ cpus: 1 }).worker, true);
 });
 

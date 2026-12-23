@@ -47,7 +47,7 @@ export function normalizeMachineSettings(value: unknown): MachineSettings {
   return {
     cpus,
     memoryMiB: normalizeMemory(raw.memoryMiB),
-    worker: cpus > 1 || typeof raw.worker !== "boolean" ? true : raw.worker,
+    worker: true,
     jit: typeof raw.jit === "boolean" ? raw.jit : DEFAULT_MACHINE_SETTINGS.jit,
     verbose: typeof raw.verbose === "boolean" ? raw.verbose : DEFAULT_MACHINE_SETTINGS.verbose,
     swap: raw.swap === "off" || raw.swap === "zram" || raw.swap === "zswap" ? raw.swap : DEFAULT_MACHINE_SETTINGS.swap,

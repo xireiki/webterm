@@ -3,6 +3,7 @@ import type { AudioSettings } from "./domain/audio";
 import { DEFAULT_CONFIG } from "./domain/keys-config";
 import { loadAudioSettings, saveAudioSettings } from "./services/audio";
 import { exportBackup, importBackup } from "./services/backup";
+import { prepareDataDisk } from "./services/data-disk";
 import { loadDeviceSettings, saveDeviceSettings } from "./services/devices";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
@@ -270,6 +271,17 @@ async function boot(): Promise<void> {
     const audioSettings = loadAudioSettings();
     const deviceSettings = loadDeviceSettings();
     const machineSettings = loadMachineSettings();
+    bootScreen.status("正在准备数据盘…");
+    const dataDiskBackend = await prepareDataDisk({
+      onProgress: (done, total) => {
+        if (total > 0) {
+          const ratio = done / total;
+          bootScreen.status(`正在迁移数据盘 ${Math.round(ratio * 100)}%`, ratio * 100);
+        } else {
+          bootScreen.status("正在迁移数据盘…");
+        }
+      },
+    });
     const s = await KernelSession.boot(
       loadWispServers(),
       (p) => bootScreen.describe(p),
@@ -286,6 +298,7 @@ async function boot(): Promise<void> {
       deviceSettings,
       machineSettings,
       (line) => bootScreen.log(line),
+      dataDiskBackend,
     );
     session = s;
     graphics.attach(s);

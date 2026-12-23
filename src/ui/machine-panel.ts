@@ -73,11 +73,6 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   const cpuHint = document.createElement("p");
   cpuHint.className = "fm-hint machine-warning";
 
-  const worker = switchField("Worker 线程", current.worker);
-  const workerNote = document.createElement("p");
-  workerNote.className = "fm-hint machine-note";
-  workerNote.textContent = "多 CPU 时始终开启";
-
   const memoryIndex = (() => {
     const index =
       current.memoryMiB === "auto" ? stops.indexOf(autoMiB) : stops.indexOf(current.memoryMiB);
@@ -126,7 +121,6 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   save.className = "primary";
   save.textContent = "保存并重启";
   save.addEventListener("click", () => {
-    current.worker = worker.input.checked;
     current.jit = jit.input.checked;
     current.verbose = verbose.input.checked;
     current.swap = SWAP_OPTIONS[swapField.value()][0];
@@ -142,15 +136,6 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
     cpuHint.textContent = options.cpuBlocker
       ? "多 CPU 需要跨源隔离页面（COOP same-origin 和 COEP require-corp，通过 HTTPS 或 localhost 访问），否则会回退为 1 个 CPU。"
       : "";
-  };
-
-  const syncWorker = (): void => {
-    const forced = current.cpus > 1;
-    if (forced) current.worker = true;
-    worker.input.checked = current.worker;
-    worker.input.disabled = forced;
-    worker.wrap.classList.toggle("disabled", forced);
-    workerNote.hidden = !forced;
   };
 
   const syncMemory = (): void => {
@@ -181,13 +166,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
 
   cpuField.control.addEventListener("change", () => {
     current.cpus = cpuField.value() + CPU_MIN;
-    if (current.cpus > 1) current.worker = true;
     syncCpu();
-    syncWorker();
-  });
-  worker.input.addEventListener("change", () => {
-    if (current.cpus === 1) current.worker = worker.input.checked;
-    syncWorker();
   });
   memoryField.control.addEventListener("change", () => {
     const stop = stops[memoryField.value()];
@@ -196,7 +175,6 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   });
 
   syncCpu();
-  syncWorker();
   syncMemory();
   syncRuntime();
 
@@ -205,8 +183,6 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   body.append(
     cpuField.wrap,
     cpuHint,
-    worker.wrap,
-    workerNote,
     memoryField.wrap,
     jit.wrap,
     verbose.wrap,

@@ -30,6 +30,10 @@ export class BootScreen {
     this.el.append(this.retry);
   }
 
+  status(text: string, pct: number | null = null): void {
+    this.set(pct, text);
+  }
+
   log(line: string): void {
     if (this.logStopped) return;
     this.logLines.push(line);

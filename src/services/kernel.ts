@@ -6,7 +6,6 @@ import {
   createCamera,
   createKernel,
   loadTailscale,
-  resetDataDisk,
   type AudioIn,
   type AudioOut,
   type AudioOutState,
@@ -33,6 +32,7 @@ import { clampVolume } from "../domain/audio";
 import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings } from "../domain/devices";
 import { DEFAULT_MACHINE_SETTINGS, normalizeMachineSettings, resolveMemoryMiB, type MachineSettings } from "../domain/machine";
 import { createVolumeSink, type AudioBootOptions } from "./audio";
+import { resetAllDataDisks, type DataDiskBackend } from "./data-disk";
 import { openCachedDistro, refreshDistroCache } from "./distro-cache";
 export type { AudioIn, AudioInState, AudioOutState, BootProgress, Camera, CameraState, InputState, Pty } from "unkernel";
 export type { DeviceSettings } from "../domain/devices";
@@ -191,6 +191,7 @@ export class KernelSession {
     devices: DeviceSettings = DEFAULT_DEVICE_SETTINGS,
     machine: MachineSettings = DEFAULT_MACHINE_SETTINGS,
     onKernelLog?: (line: string) => void,
+    dataDiskBackend: DataDiskBackend = "idb",
   ): Promise<KernelSession> {
     const settings = normalizeMachineSettings(machine);
     const memoryMiB = resolveMemoryMiB(settings, autoMemoryMiB().mib);
@@ -222,9 +223,9 @@ export class KernelSession {
       state: { keyboard: false, mouse: false, tablet: false },
       listener: null,
     };
-    const start = (distro: DistroSource, worker: boolean) =>
+    const start = (distro: DistroSource) =>
       createKernel({
-        worker,
+        worker: true,
         distro,
         cpus: settings.cpus,
         memoryMiB,
@@ -232,7 +233,7 @@ export class KernelSession {
         cmdline: settings.cmdline,
         ...swapOptions,
         ...(consoleRouter ? { onOutput: (bytes: Uint8Array) => consoleRouter.write(bytes) } : {}),
-        disks: [{ kind: "data", template: "bundled" }],
+        disks: [{ kind: "data", template: "bundled", backend: dataDiskBackend }],
         net: {
           kind: "net",
           backend: { kind: "wisp", servers },
@@ -255,10 +256,9 @@ export class KernelSession {
         onProgress,
       });
     const startCached = async (cached: NonNullable<Awaited<ReturnType<typeof openCachedDistro>>>) => {
-      if (!settings.worker) return start(cached.disk, false);
       const url = URL.createObjectURL(cached.file);
       try {
-        const kernel = await start({ kind: "http", url, readOnly: true }, true);
+        const kernel = await start({ kind: "http", url, readOnly: true });
         void kernel.exited.finally(() => URL.revokeObjectURL(url));
         return kernel;
       } catch (err) {
@@ -276,11 +276,11 @@ export class KernelSession {
         } catch (err) {
           console.warn("[webterm] failed to boot from cached distro image, retrying from network:", err);
           latest = await resolveDistro();
-          kernel = await start(latest.url, settings.worker);
+          kernel = await start(latest.url);
         }
       } else {
         latest = await resolveDistro();
-        kernel = await start(latest.url, settings.worker);
+        kernel = await start(latest.url);
       }
       const session = new KernelSession(kernel, audio, volume, audioIn, camera, input, deviceListeners);
       await session.ensureGuestUser();
@@ -364,7 +364,15 @@ export class KernelSession {
   async stopAndResetData(): Promise<void> {
     await this.kernel.stop();
     await Promise.all([this.audio.close(), this.audioIn?.close(), this.camera?.close()]);
-    await resetDataDisk();
+    await resetAllDataDisks();
+  }
+
+  async exportDataDisk(): Promise<{ size: number; blocks: number; parts: BlobPart[] }> {
+    const kernel = this.kernel as typeof this.kernel & {
+      exportDisk?: (index: number) => Promise<{ size: number; blocks: number; parts: BlobPart[] }>;
+    };
+    if (!kernel.exportDisk) throw new Error("当前内核不支持导出数据盘");
+    return kernel.exportDisk(0);
   }
 
   // The image ships the account as "user"; rename it once on this browser's data disk.
