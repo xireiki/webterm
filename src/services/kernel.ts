@@ -5,6 +5,7 @@ import {
   resetDataDisk,
   type AudioOut,
   type AudioOutState,
+  type BlockDevice,
   type BootProgress,
   type DisplayFrame,
   type ExecOptions,
@@ -20,6 +21,7 @@ import {
 } from "unkernel";
 import { clampVolume } from "../domain/audio";
 import { createVolumeSink, type AudioBootOptions } from "./audio";
+import { invalidateDistroCache, openCachedDistro, refreshDistroCache } from "./distro-cache";
 export type { AudioOutState, BootProgress, Pty };
 
 const RELEASE_REPO = "pithings/unkernel";
@@ -46,9 +48,12 @@ async function resolveReleaseTag(): Promise<string> {
   throw lastError instanceof Error ? lastError : new Error("failed to resolve latest unkernel release");
 }
 
-async function resolveDistroUrl(): Promise<string> {
+async function resolveDistro(): Promise<{ tag: string; url: string }> {
   const tag = RELEASE_TAG || (await resolveReleaseTag());
-  return `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag)}/alpine.erofs`;
+  return {
+    tag,
+    url: `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag)}/alpine.erofs`,
+  };
 }
 
 export interface TailscaleBoot {
@@ -91,9 +96,10 @@ export class KernelSession {
     const { volume: initialVolume, ...audioOutOptions } = audioOptions ?? {};
     const audio = createAudioOut(audioOutOptions);
     const volume = { value: clampVolume(initialVolume ?? 1) };
-    try {
-      const kernel = await createKernel({
-        distro: await resolveDistroUrl(),
+    const sound = createVolumeSink(audio, volume);
+    const start = (distro: string | BlockDevice) =>
+      createKernel({
+        distro,
         disks: [{ kind: "data", template: "bundled" }],
         net: {
           kind: "net",
@@ -101,7 +107,7 @@ export class KernelSession {
           ...(spec ? { tailscale: spec } : {}),
         },
         ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
-        sound: createVolumeSink(audio, volume),
+        sound,
         usb: true,
         display: DISPLAY_SIZE,
         gl: true,
@@ -109,8 +115,28 @@ export class KernelSession {
         va: true,
         onProgress,
       });
+    try {
+      const cached = await openCachedDistro();
+      let latest: { tag: string; url: string } | undefined;
+      let kernel;
+      if (cached) {
+        try {
+          kernel = await start(cached.disk);
+        } catch (err) {
+          console.warn("[webterm] failed to boot from cached distro image, retrying from network:", err);
+          await invalidateDistroCache();
+          latest = await resolveDistro();
+          kernel = await start(latest.url);
+        }
+      } else {
+        latest = await resolveDistro();
+        kernel = await start(latest.url);
+      }
       const session = new KernelSession(kernel, audio, volume);
       await session.ensureGuestUser();
+      void refreshDistroCache(resolveDistro, latest).catch((err) => {
+        console.warn("[webterm] distro cache update failed:", err);
+      });
       return session;
     } catch (err) {
       await audio.close();
