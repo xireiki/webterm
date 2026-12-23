@@ -18,9 +18,13 @@ const bootScreen = new BootScreen();
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
 
+let appHeight = -1;
 function syncAppHeight(): void {
   const viewport = Math.min(window.innerHeight, window.visualViewport?.height ?? window.innerHeight);
-  document.documentElement.style.setProperty("--app-height", `${Math.max(0, Math.round(viewport))}px`);
+  const height = Math.max(0, Math.round(viewport));
+  if (height === appHeight) return;
+  appHeight = height;
+  document.documentElement.style.setProperty("--app-height", `${height}px`);
 }
 
 function isEditable(el: Element | null): boolean {
