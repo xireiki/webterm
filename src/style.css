@@ -101,6 +101,11 @@ body {
   gap: 4px;
   overflow-x: auto;
   min-width: 0;
+  scrollbar-width: none;
+}
+
+#tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab {
