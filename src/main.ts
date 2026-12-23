@@ -17,10 +17,39 @@ const bootScreen = new BootScreen();
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
 
-function syncAppHeight(): void {
-  const vv = window.visualViewport;
-  if (vv) document.documentElement.style.setProperty("--app-height", `${vv.height}px`);
+type VirtualKeyboard = EventTarget & { overlaysContent: boolean; boundingRect: DOMRectReadOnly };
+
+const vk = (navigator as Navigator & { virtualKeyboard?: VirtualKeyboard }).virtualKeyboard;
+if (vk) {
+  vk.overlaysContent = true;
+  vk.addEventListener("geometrychange", syncAppHeight);
 }
+
+function syncAppHeight(): void {
+  const viewport = Math.min(window.innerHeight, window.visualViewport?.height ?? window.innerHeight);
+  const keyboard = vk ? Math.max(0, vk.boundingRect.height) : 0;
+  const height = Math.max(0, Math.round(viewport - keyboard));
+  document.documentElement.style.setProperty("--app-height", `${height}px`);
+}
+
+function isEditable(el: Element | null): boolean {
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable);
+}
+
+let pollTimer: number | undefined;
+document.addEventListener("focusin", (e) => {
+  syncAppHeight();
+  if (isEditable(e.target as Element | null) && pollTimer === undefined) {
+    pollTimer = window.setInterval(syncAppHeight, 150);
+  }
+});
+document.addEventListener("focusout", () => {
+  syncAppHeight();
+  if (!isEditable(document.activeElement) && pollTimer !== undefined) {
+    clearInterval(pollTimer);
+    pollTimer = undefined;
+  }
+});
 
 window.visualViewport?.addEventListener("resize", syncAppHeight);
 window.visualViewport?.addEventListener("scroll", syncAppHeight);
