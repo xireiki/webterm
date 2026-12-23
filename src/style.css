@@ -285,6 +285,39 @@ body {
   height: 13px;
 }
 
+#display-btn {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--fg);
+  cursor: pointer;
+  flex: none;
+}
+
+#display-btn:hover:not(:disabled),
+#display-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+#display-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#display-btn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 #keys-btn {
   display: none;
   align-self: center;
@@ -372,6 +405,36 @@ body {
   flex: 1;
   min-height: 0;
   background: var(--bg);
+}
+
+#display-view {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+
+#display-view.open {
+  display: flex;
+}
+
+#display-canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+#display-empty {
+  position: absolute;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+#display-empty[hidden] {
+  display: none;
 }
 
 .pane {

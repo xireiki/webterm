@@ -90,6 +90,10 @@ export class TerminalTabs {
     this.active?.term.focus();
   }
 
+  focusActive(): void {
+    this.active?.term.focus();
+  }
+
   private renderTabs(): void {
     this.tabsEl.replaceChildren(
       ...this.tabs.map((tab) => {

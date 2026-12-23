@@ -7,6 +7,7 @@ import {
   type AudioOutOptions,
   type AudioOutState,
   type BootProgress,
+  type DisplayFrame,
   type ExecOptions,
   type ExecResult,
   type ExitResult,
@@ -24,6 +25,7 @@ const RELEASE_REPO = "pithings/unkernel";
 const DEFAULT_GH_PROXY = "https://gh-proxy.org/";
 const GH_PROXY = (import.meta.env.VITE_GH_PROXY || DEFAULT_GH_PROXY).replace(/\/+$/, "") + "/";
 const RELEASE_TAG = import.meta.env.VITE_UNKERNEL_RELEASE_TAG || "";
+const DISPLAY_SIZE = { width: 1280, height: 720 };
 export const GUEST_USER = "term";
 
 async function resolveReleaseTag(): Promise<string> {
@@ -89,6 +91,10 @@ export class KernelSession {
         ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
         sound: audio,
         usb: true,
+        display: DISPLAY_SIZE,
+        gl: true,
+        gpu: true,
+        va: true,
         onProgress,
       });
       const session = new KernelSession(kernel, audio);
@@ -106,6 +112,21 @@ export class KernelSession {
 
   get usb(): Usb | undefined {
     return this.kernel.usb;
+  }
+
+  displaySize(): { width: number; height: number } | null {
+    const scanout = this.kernel.gl?.gpu?.scanout;
+    if (scanout) return { width: scanout.width, height: scanout.height };
+    const mode = this.kernel.display?.mode;
+    return mode ? { width: mode.width, height: mode.height } : null;
+  }
+
+  drawDisplay(ctx: CanvasRenderingContext2D): boolean | null {
+    return this.kernel.gl?.gpu?.drawFrame(ctx) ?? null;
+  }
+
+  displayFrame(): DisplayFrame | null {
+    return this.kernel.frame();
   }
 
   exec(file: string, args: readonly string[], opts?: ExecOptions & { encoding?: "utf8" }): Promise<ExecResult<string>>;

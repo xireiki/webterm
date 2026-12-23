@@ -6,6 +6,7 @@ import { registerServiceWorker } from "./services/pwa";
 import { buildTailscaleSpec, loadTailscaleSettings, recordTailscaleState } from "./services/tailscale";
 import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
+import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
 import { renderReadyStatus, setAudioStatus, setStatus, setStatusError } from "./ui/status";
@@ -18,9 +19,11 @@ import "./style.css";
 const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
+const displayBtn = document.querySelector<HTMLButtonElement>("#display-btn")!;
 const bootScreen = new BootScreen(() => void boot());
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
+const graphics = new GraphicsView(() => tabs?.focusActive());
 
 let appHeight = -1;
 function syncAppHeight(): void {
@@ -57,6 +60,13 @@ syncAppHeight();
 
 newTabBtn.addEventListener("click", () => {
   if (tabs) void tabs.createTab();
+});
+
+displayBtn.addEventListener("click", () => {
+  if (!session) return;
+  graphics.toggle();
+  displayBtn.classList.toggle("active", graphics.isOpen);
+  displayBtn.setAttribute("aria-pressed", String(graphics.isOpen));
 });
 
 clearDataBtn.addEventListener("click", () => {
@@ -104,6 +114,7 @@ async function boot(): Promise<void> {
       },
     });
     session = s;
+    graphics.attach(s);
     try {
       let config = await loadKeysConfig(session);
       if (config === null) {
@@ -117,6 +128,10 @@ async function boot(): Promise<void> {
     void session.exited.then((res) => {
       setStatus(`kernel exited (${res.kind}, code ${res.code})`);
       newTabBtn.disabled = true;
+      displayBtn.disabled = true;
+      graphics.detach();
+      displayBtn.classList.remove("active");
+      displayBtn.setAttribute("aria-pressed", "false");
     });
     renderReadyStatus(
       loadWispServers(),
@@ -142,6 +157,7 @@ async function boot(): Promise<void> {
     );
     setAudioStatus(s.audio.state, s.audio.muted);
     newTabBtn.disabled = false;
+    displayBtn.disabled = false;
     clearDataBtn.disabled = false;
     keysBtn.disabled = false;
     bootScreen.done();
