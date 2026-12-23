@@ -17,6 +17,16 @@ const bootScreen = new BootScreen();
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
 
+function syncAppHeight(): void {
+  const vv = window.visualViewport;
+  if (vv) document.documentElement.style.setProperty("--app-height", `${vv.height}px`);
+}
+
+window.visualViewport?.addEventListener("resize", syncAppHeight);
+window.visualViewport?.addEventListener("scroll", syncAppHeight);
+window.addEventListener("resize", syncAppHeight);
+syncAppHeight();
+
 newTabBtn.addEventListener("click", () => {
   if (tabs) void tabs.createTab();
 });
