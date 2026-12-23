@@ -20,6 +20,7 @@ import {
   type ExecResult,
   type ExitResult,
   type InputState,
+  type InstanceStats,
   type KernelHandle,
   type Pty,
   type PtyOptions,
@@ -101,6 +102,73 @@ export class KernelSession {
 
   get cpus(): number {
     return this.kernel.stats().cpus;
+  }
+
+  get stats(): InstanceStats {
+    return this.kernel.stats();
+  }
+
+  get displayMode(): { width: number; height: number } | null {
+    return this.kernel.display?.mode ?? null;
+  }
+
+  async cpuTimes(): Promise<{ total: number; idle: number }[] | null> {
+    try {
+      const res = await this.exec("cat", ["/proc/stat"], { user: "root" });
+      if (res.exitCode !== 0) return null;
+      const times: { total: number; idle: number }[] = [];
+      for (const line of res.stdout.split("\n")) {
+        if (!/^cpu\d+\s/.test(line)) continue;
+        const parts = line
+          .trim()
+          .split(/\s+/)
+          .slice(1)
+          .map(Number);
+        if (parts.length < 4) continue;
+        const idle = (parts[3] || 0) + (parts[4] || 0);
+        const total = parts
+          .slice(0, 8)
+          .reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+        times.push({ total, idle });
+      }
+      return times.length ? times : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async memoryUsage(): Promise<{
+    usedMiB: number;
+    totalMiB: number;
+    availableMiB: number;
+    cachedMiB: number;
+    freeMiB: number;
+  } | null> {
+    try {
+      const res = await this.exec("cat", ["/proc/meminfo"], { user: "root" });
+      if (res.exitCode !== 0) return null;
+      const values = new Map<string, number>();
+      for (const line of res.stdout.split("\n")) {
+        const m = /^(\w+):\s+(\d+)\s+kB/.exec(line);
+        if (m) values.set(m[1], Number(m[2]));
+      }
+      const total = values.get("MemTotal");
+      if (!total) return null;
+      const free = values.get("MemFree") ?? 0;
+      const cached =
+        (values.get("Buffers") ?? 0) + (values.get("Cached") ?? 0) + (values.get("SReclaimable") ?? 0);
+      const available = values.get("MemAvailable") ?? free + cached;
+      const toMiB = (kb: number): number => Math.round(kb / 1024);
+      return {
+        usedMiB: toMiB(Math.max(0, total - available)),
+        totalMiB: toMiB(total),
+        availableMiB: toMiB(available),
+        cachedMiB: toMiB(cached),
+        freeMiB: toMiB(free),
+      };
+    } catch {
+      return null;
+    }
   }
 
   get cpuLimit(): CpuLimit | undefined {

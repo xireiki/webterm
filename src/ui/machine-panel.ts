@@ -36,7 +36,7 @@ const SWAP_OPTIONS: readonly (readonly [MachineSwap, string])[] = [
   ["zswap", "zswap + 磁盘"],
 ];
 
-function cpuLimitLabel(reason: string): string {
+export function cpuLimitLabel(reason: string): string {
   switch (reason) {
     case "not-isolated":
       return "页面未启用跨源隔离（COOP/COEP）";

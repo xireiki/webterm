@@ -1,6 +1,6 @@
 import type { AudioOutState } from "../services/kernel";
 
-const statusEl = document.querySelector<HTMLElement>("#status")!;
+const statusEl = document.querySelector<HTMLButtonElement>("#status")!;
 export type TailscaleIconKind = "off" | "pending" | "ok" | "attention" | "error";
 let wispTitle = "";
 let tailscaleKind: TailscaleIconKind = "off";
@@ -69,10 +69,14 @@ export function renderReadyStatus(
   onAudio: () => void,
   onAudioSettings: () => void,
   onUsb: () => void,
+  onStatus: () => void,
   usbUnavailable?: string,
 ): void {
   statusEl.removeAttribute("title");
   statusEl.innerHTML = '<span class="status-dot" title="alpine ready"></span><span class="status-text"></span>';
+  statusEl.title = "机器状态";
+  statusEl.disabled = false;
+  statusEl.onclick = onStatus;
   const wispBtn = document.querySelector<HTMLButtonElement>(".status-wisp")!;
   wispTitle = `Wisp: ${wispServers.join(", ")}`;
   wispBtn.disabled = false;

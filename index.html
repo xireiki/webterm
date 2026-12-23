@@ -45,7 +45,7 @@
             <path d="M5.5 14h5M8 11.5V14" />
           </svg>
         </button>
-        <span id="status">booting…</span>
+        <button id="status" type="button" title="机器状态" aria-label="机器状态" disabled>booting…</button>
         <button id="audio-btn" class="status-audio" type="button" title="Audio" aria-label="Audio" disabled>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 6h2.5l3-2.5v9L5 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
@@ -113,6 +113,7 @@
       <dialog id="keys-op" aria-label="Shortcut keys"></dialog>
       <dialog id="usb-op" aria-label="USB devices"></dialog>
       <dialog id="devices-op" aria-label="设备"></dialog>
+      <dialog id="status-op" aria-label="机器状态"></dialog>
       <dialog id="machine-op" aria-label="机器配置"></dialog>
       <dialog id="settings-op" aria-label="Settings">
         <header class="dialog-head">

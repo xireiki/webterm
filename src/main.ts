@@ -18,6 +18,7 @@ import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
 import { initMachinePanel } from "./ui/machine-panel";
+import { openStatusDialog } from "./ui/status-panel";
 import { renderReadyStatus, setAudioStatus, setStatus, setStatusError } from "./ui/status";
 import { setTailscaleAuthURL, setTailscaleStatus, setTailscaleUnavailable } from "./ui/tailscale";
 import { TerminalTabs } from "./ui/tabs";
@@ -350,6 +351,23 @@ async function boot(): Promise<void> {
       },
       () => {
         if (session) openUsbDialog(session);
+      },
+      () => {
+        openStatusDialog({
+          status: () =>
+            session
+              ? {
+                  stats: session.stats,
+                  memoryMiB: session.memoryMiB,
+                  cmdline: session.cmdline,
+                  displayMode: session.displayMode,
+                  audioState: session.audio.state,
+                  audioMuted: session.audio.muted,
+                }
+              : null,
+          memoryUsage: () => (session ? session.memoryUsage() : Promise.resolve(null)),
+          cpuTimes: () => (session ? session.cpuTimes() : Promise.resolve(null)),
+        });
       },
       webUsbBlocker(),
     );
