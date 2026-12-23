@@ -52,9 +52,10 @@ export function setAudioStatus(state: AudioOutState, muted: boolean): void {
               ? "Audio playing (click to mute)"
               : "Audio ready";
   for (const button of document.querySelectorAll<HTMLButtonElement>(".status-audio")) {
+    const inSettings = button.closest("#settings-op") !== null;
     button.disabled = state === "unavailable" || state === "closed";
-    button.title = label;
-    button.setAttribute("aria-label", label);
+    button.title = inSettings ? `音频设置（${label}）` : label;
+    button.setAttribute("aria-label", inSettings ? "音频设置" : label);
     button.classList.toggle("audio-waiting", state === "waiting");
     button.classList.toggle("audio-running", state === "running" && !muted);
     button.classList.toggle("muted", muted);
@@ -66,6 +67,7 @@ export function renderReadyStatus(
   onWisp: () => void,
   onDisk: () => void,
   onAudio: () => void,
+  onAudioSettings: () => void,
   onUsb: () => void,
   usbUnavailable?: string,
 ): void {
@@ -80,7 +82,7 @@ export function renderReadyStatus(
   diskBtn.onclick = onDisk;
   for (const audioBtn of document.querySelectorAll<HTMLButtonElement>(".status-audio")) {
     audioBtn.disabled = false;
-    audioBtn.onclick = onAudio;
+    audioBtn.onclick = audioBtn.closest("#settings-op") ? onAudioSettings : onAudio;
   }
   const usbBtn = document.querySelector<HTMLButtonElement>(".status-usb")!;
   usbBtn.disabled = false;

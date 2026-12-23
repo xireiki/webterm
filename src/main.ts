@@ -1,11 +1,14 @@
 import { webUsbBlocker } from "unkernel";
+import type { AudioSettings } from "./domain/audio";
 import { DEFAULT_CONFIG } from "./domain/keys-config";
+import { loadAudioSettings, saveAudioSettings } from "./services/audio";
 import { exportBackup, importBackup } from "./services/backup";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
 import { registerServiceWorker } from "./services/pwa";
 import { buildTailscaleSpec, loadTailscaleSettings, recordTailscaleState } from "./services/tailscale";
 import { loadWispServers } from "./services/wisp";
+import { openAudioDialog } from "./ui/audio-dialog";
 import { BootScreen } from "./ui/boot";
 import { bindDialog } from "./ui/dialog";
 import { GraphicsView } from "./ui/display";
@@ -86,7 +89,7 @@ settingsDialog.addEventListener(
   (e) => {
     const btn = (e.target as Element).closest("button");
     if (!btn || btn.classList.contains("dialog-close")) return;
-    if (!btn.matches(".status-audio")) settingsDialog.close();
+    settingsDialog.close();
   },
   true,
 );
@@ -184,6 +187,14 @@ function updateAudioButton(): void {
   audioBtn.classList.toggle("visible", session?.audio.state === "running");
 }
 
+function applyAudioSettings(settings: AudioSettings): void {
+  if (!session) return;
+  session.volume = settings.volume;
+  session.audio.muted = settings.muted;
+  setAudioStatus(session.audio.state, session.audio.muted);
+  updateAudioButton();
+}
+
 function toggleDisplay(): void {
   if (!session) return;
   graphics.toggle();
@@ -233,7 +244,9 @@ async function boot(): Promise<void> {
           onUnavailable: setTailscaleUnavailable,
         }
       : undefined;
+    const audioSettings = loadAudioSettings();
     const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p), tailscale, {
+      ...audioSettings,
       onChange: () => {
         if (session) {
           setAudioStatus(session.audio.state, session.audio.muted);
@@ -290,8 +303,17 @@ async function boot(): Promise<void> {
         } else {
           audio.muted = !audio.muted;
         }
+        saveAudioSettings({ ...loadAudioSettings(), muted: audio.muted });
         setAudioStatus(audio.state, audio.muted);
         updateAudioButton();
+      },
+      () => {
+        if (!session) return;
+        openAudioDialog({
+          settings: { volume: session.volume, muted: session.audio.muted },
+          state: session.audio.state,
+          onApply: applyAudioSettings,
+        });
       },
       () => {
         if (session) openUsbDialog(session);

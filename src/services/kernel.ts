@@ -4,7 +4,6 @@ import {
   loadTailscale,
   resetDataDisk,
   type AudioOut,
-  type AudioOutOptions,
   type AudioOutState,
   type BootProgress,
   type DisplayFrame,
@@ -19,6 +18,8 @@ import {
   type TailscaleSpec,
   type Usb,
 } from "unkernel";
+import { clampVolume } from "../domain/audio";
+import { createVolumeSink, type AudioBootOptions } from "./audio";
 export type { AudioOutState, BootProgress, Pty };
 
 const RELEASE_REPO = "pithings/unkernel";
@@ -60,14 +61,23 @@ export class KernelSession {
   private constructor(
     private readonly kernel: KernelHandle,
     public readonly audio: AudioOut,
+    private readonly volumeRef: { value: number },
     public guestUser?: string,
   ) {}
+
+  get volume(): number {
+    return this.volumeRef.value;
+  }
+
+  set volume(value: number) {
+    this.volumeRef.value = clampVolume(value);
+  }
 
   static async boot(
     servers: string[],
     onProgress: (p: BootProgress) => void,
     tailscale?: TailscaleBoot,
-    audioOptions?: AudioOutOptions,
+    audioOptions?: AudioBootOptions,
   ): Promise<KernelSession> {
     let spec = tailscale?.spec;
     if (spec) {
@@ -78,7 +88,9 @@ export class KernelSession {
         tailscale?.onUnavailable?.(err instanceof Error ? err.message : String(err));
       }
     }
-    const audio = createAudioOut(audioOptions);
+    const { volume: initialVolume, ...audioOutOptions } = audioOptions ?? {};
+    const audio = createAudioOut(audioOutOptions);
+    const volume = { value: clampVolume(initialVolume ?? 1) };
     try {
       const kernel = await createKernel({
         distro: await resolveDistroUrl(),
@@ -89,7 +101,7 @@ export class KernelSession {
           ...(spec ? { tailscale: spec } : {}),
         },
         ...(spec && tailscale ? { onTailscale: tailscale.onEvent } : {}),
-        sound: audio,
+        sound: createVolumeSink(audio, volume),
         usb: true,
         display: DISPLAY_SIZE,
         gl: true,
@@ -97,7 +109,7 @@ export class KernelSession {
         va: true,
         onProgress,
       });
-      const session = new KernelSession(kernel, audio);
+      const session = new KernelSession(kernel, audio, volume);
       await session.ensureGuestUser();
       return session;
     } catch (err) {
