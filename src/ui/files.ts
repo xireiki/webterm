@@ -45,6 +45,7 @@ let currentPath = "/";
 let entries: Entry[] = [];
 let selected: Entry | null = null;
 let previewToken = 0;
+let refreshToken = 0;
 let editing = false;
 let lastClick = { path: "", time: 0 };
 
@@ -190,8 +191,11 @@ async function selectEntry(entry: Entry): Promise<void> {
 
 async function refresh(): Promise<void> {
   if (!disk) return;
+  const token = ++refreshToken;
   try {
-    entries = await disk.listDir(currentPath);
+    const list = await disk.listDir(currentPath);
+    if (token !== refreshToken) return;
+    entries = list;
     const keep = selected?.path;
     selected = keep ? (entries.find((e) => e.path === keep) ?? null) : null;
     renderPath();
@@ -200,6 +204,7 @@ async function refresh(): Promise<void> {
     if (!selected) showPreview(null);
     setMsg("");
   } catch (err) {
+    if (token !== refreshToken) return;
     setMsg(errorText(err), true);
   }
 }
