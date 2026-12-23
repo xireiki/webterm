@@ -344,6 +344,13 @@ export function initFiles(): void {
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
   });
+  dialog.addEventListener("close", () => {
+    selected = null;
+    previewToken++;
+    showPreview(null);
+    editorEl.value = "";
+    lastClick = { path: "", time: 0 };
+  });
   upBtn.addEventListener("click", () => void navigate(parentPath(currentPath)));
   refreshBtn.addEventListener("click", () => void refresh());
   newDirBtn.addEventListener("click", () => {
