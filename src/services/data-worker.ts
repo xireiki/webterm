@@ -21,7 +21,11 @@ async function run(job: DataJob): Promise<unknown> {
     return migrateDataDisk({ onProgress: ({ done, total }) => onProgress(done, total) });
   }
   if (job.op === "clear-moved") {
-    return clearMovedDataDisk({ onProgress: (removed) => onProgress(removed, 0) });
+    return clearMovedDataDisk({
+      batch: 16384,
+      pauseMs: 0,
+      onProgress: (removed) => onProgress(removed, 0),
+    });
   }
   return importDataDisk(job.bytes, { backend: "opfs" });
 }
