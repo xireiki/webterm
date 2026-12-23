@@ -13,6 +13,7 @@
 - 图形化磁盘文件管理器：浏览、预览、编辑文本文件、上传、下载、新建文件夹、重命名、删除
 - 文件管理操作：权限（chmod）、所有者（chown）、ACL（Access / Default）、文件属性（chattr）
 - 内置内核启动进度环，显示下载、编译、启动等阶段
+- 支持作为 PWA 安装到桌面/主屏幕，离线时可打开应用外壳
 
 ## 环境要求
 
@@ -70,6 +71,9 @@ src/files.ts      图形化文件管理器
 src/style.css     界面样式
 public/
   kwfs            ACL 辅助程序（由 tools/kwfs.c 构建）
+  manifest.webmanifest  PWA 清单
+  sw.js           Service Worker，离线缓存应用外壳
+  icons/          PWA 图标
 tools/kwfs.c      getxattr / setxattr / removexattr 辅助工具源码
 ```
 
@@ -79,4 +83,4 @@ tools/kwfs.c      getxattr / setxattr / removexattr 辅助工具源码
 
 `public/kwfs` 由 `tools/kwfs.c` 编译，用于在 guest 内读写扩展属性，以支持文件管理器中的 ACL 功能。
 
-Alpine 镜像不随仓库分发，页面启动时通过 `https://gh-proxy.org` 从 [unkernel](https://github.com/pithings/unkernel) 最新 release 下载。
+Alpine 镜像不随仓库分发，页面启动时通过 `https://gh-proxy.org` 从 [unkernel](https://github.com/pithings/unkernel) 最新 release 下载。Service Worker 会缓存静态资源以支持离线打开页面，但离线时仍无法下载镜像启动内核。

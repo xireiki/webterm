@@ -1,6 +1,7 @@
 import { DEFAULT_CONFIG } from "./domain/keys-config";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession } from "./services/kernel";
+import { registerServiceWorker } from "./services/pwa";
 import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
 import { initFiles, openDiskBrowser } from "./ui/files";
@@ -114,4 +115,5 @@ async function boot(): Promise<void> {
   }
 }
 
+registerServiceWorker();
 void boot();
