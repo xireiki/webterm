@@ -209,6 +209,13 @@ export class TerminalTabs {
     this.fitTab(tab);
 
     tab.term.attachCustomKeyEventHandler((e) => {
+      if (e.type === "keydown" && e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        e.stopPropagation();
+        const selection = tab.term.getSelection();
+        if (selection) void navigator.clipboard.writeText(selection).catch(() => {});
+        return false;
+      }
       if (e.type !== "keydown" || (e.keyCode !== 229 && e.keyCode !== 0)) return true;
       const sequence = imeCursorSequence(e, tab.term.modes.applicationCursorKeysMode);
       if (!sequence) return true;
