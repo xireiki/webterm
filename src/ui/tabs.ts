@@ -1,6 +1,7 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { ImageAddon } from "@xterm/addon-image";
+import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebglAddon } from "@xterm/addon-webgl";
 import type { KernelSession, Pty } from "../services/kernel";
 
@@ -192,6 +193,7 @@ export class TerminalTabs {
       id,
       name: `Term #${id}`,
       term: new Terminal({
+        allowProposedApi: true,
         cursorBlink: true,
         fontFamily: '"Webterm Mono", ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace',
         fontSize: 14,
@@ -209,6 +211,8 @@ export class TerminalTabs {
     };
     tab.term.loadAddon(tab.fit);
     tab.term.loadAddon(new ImageAddon());
+    tab.term.loadAddon(new Unicode11Addon());
+    tab.term.unicode.activeVersion = "11";
     tab.pane.className = "pane";
     this.panesEl.append(tab.pane);
     this.tabs.push(tab);
