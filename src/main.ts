@@ -21,6 +21,7 @@ const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
 const displayBtn = document.querySelector<HTMLButtonElement>("#display-btn")!;
+const settingsDisplayBtn = document.querySelector<HTMLButtonElement>("#settings-display-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
 const bootScreen = new BootScreen(() => void boot());
@@ -79,12 +80,28 @@ settingsDialog.addEventListener(
   true,
 );
 
-displayBtn.addEventListener("click", () => {
+function syncDisplayButtons(): void {
+  for (const btn of [displayBtn, settingsDisplayBtn]) {
+    btn.classList.toggle("active", graphics.isOpen);
+    btn.setAttribute("aria-pressed", String(graphics.isOpen));
+  }
+}
+
+let displayTimer: number | undefined;
+function updateDisplayButton(): void {
+  const active = graphics.isOpen || !!session?.displaySize();
+  displayBtn.classList.toggle("visible", active);
+}
+
+function toggleDisplay(): void {
   if (!session) return;
   graphics.toggle();
-  displayBtn.classList.toggle("active", graphics.isOpen);
-  displayBtn.setAttribute("aria-pressed", String(graphics.isOpen));
-});
+  syncDisplayButtons();
+  updateDisplayButton();
+}
+
+displayBtn.addEventListener("click", toggleDisplay);
+settingsDisplayBtn.addEventListener("click", toggleDisplay);
 
 clearDataBtn.addEventListener("click", () => {
   if (!confirm("Clear terminal data? Saved files and changes in the terminal disk will be deleted, and the page will reload.")) return;
@@ -132,6 +149,9 @@ async function boot(): Promise<void> {
     });
     session = s;
     graphics.attach(s);
+    clearInterval(displayTimer);
+    displayTimer = window.setInterval(updateDisplayButton, 250);
+    updateDisplayButton();
     try {
       let config = await loadKeysConfig(session);
       if (config === null) {
@@ -146,9 +166,12 @@ async function boot(): Promise<void> {
       setStatus(`kernel exited (${res.kind}, code ${res.code})`);
       newTabBtn.disabled = true;
       displayBtn.disabled = true;
+      settingsDisplayBtn.disabled = true;
+      clearInterval(displayTimer);
+      displayTimer = undefined;
       graphics.detach();
-      displayBtn.classList.remove("active");
-      displayBtn.setAttribute("aria-pressed", "false");
+      displayBtn.classList.remove("visible");
+      syncDisplayButtons();
     });
     renderReadyStatus(
       loadWispServers(),
@@ -175,6 +198,7 @@ async function boot(): Promise<void> {
     setAudioStatus(s.audio.state, s.audio.muted);
     newTabBtn.disabled = false;
     displayBtn.disabled = false;
+    settingsDisplayBtn.disabled = false;
     clearDataBtn.disabled = false;
     keysBtn.disabled = false;
     bootScreen.done();

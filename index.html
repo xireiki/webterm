@@ -39,6 +39,12 @@
         </button>
         <nav id="tabs"></nav>
         <button id="new-tab" title="New tab" disabled>+</button>
+        <button id="display-btn" title="Display" aria-label="Toggle display" disabled>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="9" rx="1" />
+            <path d="M5.5 14h5M8 11.5V14" />
+          </svg>
+        </button>
         <span id="status">booting…</span>
       </header>
       <main id="terminals">
@@ -142,7 +148,7 @@
             </span>
             <span>USB 设备</span>
           </button>
-          <button id="display-btn" type="button" title="Display" aria-label="Toggle display" disabled>
+          <button id="settings-display-btn" type="button" title="Display" aria-label="Toggle display" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
                 <rect x="1.5" y="2.5" width="13" height="9" rx="1" />
