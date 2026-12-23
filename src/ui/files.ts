@@ -222,7 +222,7 @@ async function download(entry: Entry): Promise<void> {
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 async function startEdit(entry: Entry): Promise<void> {
@@ -372,14 +372,20 @@ export function initFiles(): void {
     const existing = new Set(entries.map((e) => e.name));
     void (async () => {
       try {
+        let uploaded = 0;
+        let skipped = 0;
         for (const file of files) {
           const target = joinPath(dir, file.name);
           const existed = existing.has(file.name);
-          if (existed && !confirm(`${file.name} 已存在，覆盖？`)) continue;
+          if (existed && !confirm(`${file.name} 已存在，覆盖？`)) {
+            skipped++;
+            continue;
+          }
           await svc().writeFile(target, file.stream());
           if (!existed) await svc().chownLikeParent(target, dir);
+          uploaded++;
         }
-        setMsg(`已上传 ${files.length} 个文件`);
+        setMsg(skipped ? `已上传 ${uploaded} 个文件，跳过 ${skipped} 个` : `已上传 ${uploaded} 个文件`);
         await refresh();
       } catch (err) {
         setMsg(errorText(err), true);
