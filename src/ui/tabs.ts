@@ -155,6 +155,11 @@ export class TerminalTabs {
     tab.term.open(tab.pane);
     this.fitTab(tab);
 
+    tab.term.onTitleChange((title) => {
+      tab.name = title.trim() || `Term #${id}`;
+      this.renderTabs();
+    });
+
     let touch: { y: number; acc: number } | null = null;
     tab.pane.addEventListener("touchstart", (e) => {
       touch = e.touches.length === 1 ? { y: e.touches[0].clientY, acc: 0 } : null;
