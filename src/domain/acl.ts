@@ -87,7 +87,7 @@ export async function encodeAcl(
   }
   if (hasNamed && !hasMask) {
     let mask = 0;
-    for (const e of entries) if (e.tag === 4 || e.tag === 8) mask |= e.perm;
+    for (const e of entries) if (e.tag === 2 || e.tag === 4 || e.tag === 8) mask |= e.perm;
     entries.push({ tag: 16, perm: mask, id: 0xffffffff });
   }
   const order: Record<number, number> = { 1: 0, 2: 1, 4: 2, 8: 3, 16: 4, 32: 5 };
