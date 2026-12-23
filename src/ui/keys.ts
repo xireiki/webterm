@@ -106,22 +106,19 @@ async function openKeysDialog(): Promise<void> {
   });
 }
 
+export function applyShortcutConfig(text: string): void {
+  const parsed = parseConfig(text);
+  if (!parsed.ok) {
+    console.warn(`[webterm] ~/.webterm/webterm.properties: ${parsed.error}`);
+    return;
+  }
+  rows = parsed.rows;
+  renderBar();
+}
+
 export function initShortcutBar(send: (data: string) => void, store: ShortcutStorage): void {
   sendData = send;
   storage = store;
   renderBar();
   keysBtn.addEventListener("click", () => void openKeysDialog());
-  void store
-    .loadText()
-    .then((text) => {
-      if (text === null) return;
-      const parsed = parseConfig(text);
-      if (!parsed.ok) {
-        console.warn(`[webterm] ~/.webterm/webterm.properties: ${parsed.error}`);
-        return;
-      }
-      rows = parsed.rows;
-      renderBar();
-    })
-    .catch((err) => console.warn("[webterm] could not read ~/.webterm/webterm.properties:", err));
 }

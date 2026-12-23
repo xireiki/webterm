@@ -5,7 +5,7 @@ import { registerServiceWorker } from "./services/pwa";
 import { loadWispServers } from "./services/wisp";
 import { BootScreen } from "./ui/boot";
 import { initFiles, openDiskBrowser } from "./ui/files";
-import { applyInputModifiers, initShortcutBar } from "./ui/keys";
+import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
 import { renderReadyStatus, setStatus } from "./ui/status";
 import { TerminalTabs } from "./ui/tabs";
 import { openWispDialog } from "./ui/wisp-dialog";
@@ -80,7 +80,12 @@ async function boot(): Promise<void> {
     const s = await KernelSession.boot(loadWispServers(), (p) => bootScreen.describe(p));
     session = s;
     try {
-      if ((await loadKeysConfig(session)) === null) await saveKeysConfig(session, DEFAULT_CONFIG);
+      let config = await loadKeysConfig(session);
+      if (config === null) {
+        await saveKeysConfig(session, DEFAULT_CONFIG);
+        config = DEFAULT_CONFIG;
+      }
+      applyShortcutConfig(config);
     } catch (err) {
       console.warn("[webterm] could not initialize ~/.webterm/webterm.properties:", err);
     }
