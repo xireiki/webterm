@@ -182,11 +182,7 @@ async function selectEntry(entry: Entry): Promise<void> {
   }
   updateActions();
   showPreview(entry);
-  if (entry.type !== "dir") {
-    const token = previewToken;
-    await loadPreview(entry);
-    if (selected !== entry || previewToken !== token) return;
-  }
+  if (entry.type !== "dir") await loadPreview(entry);
 }
 
 async function refresh(): Promise<void> {
