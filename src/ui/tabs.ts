@@ -1,6 +1,7 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { ImageAddon } from "@xterm/addon-image";
+import { WebglAddon } from "@xterm/addon-webgl";
 import type { KernelSession, Pty } from "../services/kernel";
 
 const THEME = {
@@ -210,6 +211,13 @@ export class TerminalTabs {
 
     this.selectTab(tab);
     tab.term.open(tab.pane);
+    try {
+      const webgl = new WebglAddon();
+      webgl.onContextLoss(() => webgl.dispose());
+      tab.term.loadAddon(webgl);
+    } catch {
+      // 无 WebGL2 时保持 DOM 渲染器
+    }
     this.fitTab(tab);
 
     tab.term.attachCustomKeyEventHandler((e) => {
