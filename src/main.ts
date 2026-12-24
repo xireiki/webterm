@@ -8,6 +8,7 @@ import { prepareDataDisk } from "./services/data-disk";
 import { loadDeviceSettings, saveDeviceSettings } from "./services/devices";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
+import { loadLocale, saveLocale } from "./services/locale";
 import { loadMachineSettings, saveMachineSettings } from "./services/machine";
 import { registerServiceWorker } from "./services/pwa";
 import { buildTailscaleSpec, loadTailscaleSettings, recordTailscaleState } from "./services/tailscale";
@@ -30,7 +31,7 @@ import { openUsbDialog } from "./ui/usb-dialog";
 import { openWispDialog } from "./ui/wisp-dialog";
 import "./style.css";
 
-initI18n();
+initI18n(loadLocale(), saveLocale);
 
 const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;

@@ -1,10 +1,10 @@
 import { getLocale, LOCALES, setLocale, t, type Locale, type MessageKey } from "../domain/i18n";
-import { loadLocale, saveLocale } from "../services/locale";
 import { bindDialog, createDialogHeader } from "./dialog";
 import { segmentedField } from "./form";
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
+let persistLocale: (locale: Locale) => void = () => {};
 
 export function onLocaleChange(listener: Listener): () => void {
   listeners.add(listener);
@@ -32,8 +32,8 @@ export function applyI18n(root: ParentNode = document): void {
   }
 }
 
-export function initI18n(): Locale {
-  const locale = loadLocale();
+export function initI18n(locale: Locale, persist: (locale: Locale) => void): Locale {
+  persistLocale = persist;
   setLocale(locale);
   syncDocumentLang();
   applyI18n();
@@ -42,7 +42,7 @@ export function initI18n(): Locale {
 
 export function changeLocale(locale: Locale): void {
   setLocale(locale);
-  saveLocale(locale);
+  persistLocale(locale);
   syncDocumentLang();
   applyI18n();
   for (const listener of listeners) listener();
