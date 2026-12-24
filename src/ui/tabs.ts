@@ -81,6 +81,7 @@ export class TerminalTabs {
   constructor(
     private readonly session: KernelSession,
     private readonly transformInput: (data: string) => string = (data) => data,
+    private readonly passThroughKey: (event: KeyboardEvent) => boolean = () => false,
   ) {
     void session.exited.then(() => {
       this.kernelExited = true;
@@ -237,6 +238,7 @@ export class TerminalTabs {
         if (selection) void navigator.clipboard.writeText(selection).catch(() => {});
         return false;
       }
+      if (this.passThroughKey(e)) return false;
       if (e.type !== "keydown" || (e.keyCode !== 229 && e.keyCode !== 0)) return true;
       const sequence = imeCursorSequence(e, tab.term.modes.applicationCursorKeysMode);
       if (!sequence) return true;

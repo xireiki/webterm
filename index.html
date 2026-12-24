@@ -111,6 +111,7 @@
       <dialog id="audio-op" aria-label="音频设置" data-i18n-aria-label="common.audioSettings"></dialog>
       <dialog id="tailscale-op" aria-label="Tailscale login" data-i18n-aria-label="common.tailscaleLogin"></dialog>
       <dialog id="keys-op" aria-label="Shortcut keys" data-i18n-aria-label="common.shortcutKeys"></dialog>
+      <dialog id="keyboard-op" aria-label="快捷键" data-i18n-aria-label="common.keyboardShortcuts"></dialog>
       <dialog id="usb-op" aria-label="USB devices" data-i18n-aria-label="common.usbDevices"></dialog>
       <dialog id="devices-op" aria-label="设备" data-i18n-aria-label="common.devices"></dialog>
       <dialog id="status-op" aria-label="机器状态" data-i18n-aria-label="common.machineStatus"></dialog>
@@ -197,6 +198,16 @@
               </svg>
             </span>
             <span data-i18n="common.display">显示器</span>
+          </button>
+          <button id="keyboard-btn" type="button" title="快捷键" aria-label="快捷键" data-i18n-title="common.keyboardShortcuts" data-i18n-aria-label="common.keyboardShortcuts">
+            <span class="settings-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4.5" width="8.5" height="7" rx="1" />
+                <path d="M4.5 7h3.5M4.5 9h2" />
+                <path d="M11 6.5h3M12.5 5l1.5 1.5-1.5 1.5" />
+              </svg>
+            </span>
+            <span data-i18n="common.keyboardShortcuts">快捷键</span>
           </button>
           <button id="keys-btn" type="button" title="Shortcut keys" aria-label="Customize shortcut keys" data-i18n-title="common.shortcutKeys" data-i18n-aria-label="common.customizeShortcutKeys" disabled>
             <span class="settings-icon">

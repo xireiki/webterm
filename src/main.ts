@@ -4,6 +4,7 @@ import { t } from "./domain/i18n";
 import { defaultConfigText } from "./domain/keys-config";
 import { loadAudioSettings, saveAudioSettings } from "./services/audio";
 import { exportBackup, importBackup } from "./services/backup";
+import { isBrowserKey, loadBrowserKeys, saveBrowserKeys } from "./services/browser-keys";
 import { prepareDataDisk } from "./services/data-disk";
 import { loadDeviceSettings, saveDeviceSettings } from "./services/devices";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
@@ -22,6 +23,7 @@ import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { initI18n, openLocaleDialog } from "./ui/i18n";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
+import { openKeyboardPanel } from "./ui/keyboard-panel";
 import { initMachinePanel } from "./ui/machine-panel";
 import { openStatusDialog } from "./ui/status-panel";
 import { renderReadyStatus, setAudioStatus, setStatus, setStatusError } from "./ui/status";
@@ -36,6 +38,7 @@ initI18n(loadLocale(), saveLocale);
 const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
+const keyboardBtn = document.querySelector<HTMLButtonElement>("#keyboard-btn")!;
 const displayBtn = document.querySelector<HTMLButtonElement>("#display-btn")!;
 const settingsDisplayBtn = document.querySelector<HTMLButtonElement>("#settings-display-btn")!;
 const settingsDevicesBtn = document.querySelector<HTMLButtonElement>("#settings-devices-btn")!;
@@ -53,7 +56,7 @@ const settingsMsg = document.querySelector<HTMLElement>("#settings-msg")!;
 const bootScreen = new BootScreen(() => void boot());
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
-const graphics = new GraphicsView(() => tabs?.focusActive());
+const graphics = new GraphicsView(() => tabs?.focusActive(), (event) => isBrowserKey(event.code));
 const machinePanel = initMachinePanel({
   settings: loadMachineSettings(),
   autoMemoryMiB: autoMemoryMiB().mib,
@@ -116,6 +119,9 @@ settingsBtn.addEventListener("click", () => {
 });
 settingsMachineBtn.addEventListener("click", () => machinePanel.open());
 settingsLocaleBtn.addEventListener("click", openLocaleDialog);
+keyboardBtn.addEventListener("click", () =>
+  openKeyboardPanel({ getKeys: loadBrowserKeys, setKeys: saveBrowserKeys }),
+);
 settingsDialog.addEventListener(
   "click",
   (e) => {
@@ -415,7 +421,7 @@ async function boot(): Promise<void> {
       });
     };
     bootScreen.done();
-    tabs = new TerminalTabs(session, applyInputModifiers);
+    tabs = new TerminalTabs(session, applyInputModifiers, (event) => isBrowserKey(event.code));
     await tabs.createTab();
   } catch (err) {
     console.error(err);

@@ -528,7 +528,8 @@ dialog::backdrop {
 #devices-op,
 #status-op,
 #machine-op,
-#locale-op {
+#locale-op,
+#keyboard-op {
   width: min(420px, 92vw);
   max-width: none;
   max-height: 88vh;
@@ -545,6 +546,79 @@ dialog::backdrop {
 #devices-op,
 #locale-op {
   width: min(360px, 92vw);
+}
+
+#keyboard-op {
+  width: min(760px, 96vw);
+}
+
+.kb-wrap {
+  gap: 12px;
+}
+
+.kb-board {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.kb-row {
+  display: flex;
+  gap: 5px;
+}
+
+.kb-key,
+.kb-spacer {
+  flex: var(--w, 1) 1 0;
+  min-width: 0;
+}
+
+.kb-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 2px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.kb-key:hover {
+  border-color: var(--dim);
+  color: var(--fg);
+}
+
+.kb-key:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.kb-key[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  box-shadow: 0 0 6px rgba(93, 255, 122, 0.35);
+}
+
+@media (max-width: 560px) {
+  .kb-board,
+  .kb-row {
+    gap: 3px;
+  }
+
+  .kb-key {
+    height: 26px;
+    font-size: 10px;
+  }
 }
 
 #settings-op,

@@ -15,7 +15,10 @@ export class GraphicsView {
   private image: ImageData | null = null;
   private lastFrameSeq = -1;
 
-  constructor(private readonly onFocusTerminal: () => void) {
+  constructor(
+    private readonly onFocusTerminal: () => void,
+    private readonly passThroughKey: (event: KeyboardEvent) => boolean = () => false,
+  ) {
     this.canvas.tabIndex = 0;
     this.canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e));
     this.canvas.addEventListener("pointermove", (e) => this.onPointerMove(e));
@@ -156,6 +159,7 @@ export class GraphicsView {
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {
+    if (this.passThroughKey(e)) return;
     const evdev = this.session?.evdev;
     if (!evdev?.keyboardOpen) return;
     const code = domCodeToLinux(e.code);

@@ -64,6 +64,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `acl.ts`：POSIX ACL 扩展属性常量（`system.posix_acl_access`、`system.posix_acl_default`），ACL 字节与文本行互相转换，自动补 mask。
 - `audio.ts`：音频设置类型、默认值、规范化、音量钳制，PCM `u8` / `s16le` 音量缩放。
 - `backup.ts`：`.webterm` 备份容器格式。定义 magic `WEBTERM_BACKUP_V1`、格式名、版本，构建/解析头部 JSON 与磁盘数据。
+- `browser-keys.ts`：浏览器快捷键键盘布局、合法 key code 集合与选择列表规范化。
 - `devices.ts`：显示、WebGL、Vulkan、声音、麦克风、摄像头开关模型与规范化。
 - `distro-cache.ts`：镜像与内核缓存元数据校验、缓存文件名生成、`CachedDistroBlockDevice` 只读块设备适配。
 - `format.ts`：字节大小格式化 `formatSize`、错误消息提取 `errorText`。
@@ -88,6 +89,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `locale.ts`：语言设置 localStorage 读写，未保存时按浏览器语言检测。
 - `wisp.ts`：Wisp 代理地址列表 localStorage 读写、默认服务器、`ws`/`wss` 地址校验。
 - `tailscale.ts`：Tailscale/headscale 配置与敏感身份数据（节点状态、auth key、exit node）读写与清理；构建启动 spec；解析登录 URL 与状态校验；记录运行状态并在授权后删除 auth key。
+- `browser-keys.ts`：浏览器快捷键选择列表的 localStorage 读写与运行期查询。
 - `backup.ts`：导出备份（同步磁盘、导出数据盘、gzip、打包 header 与所有 `webterm.` 前缀 localStorage 配置）；导入备份（停止会话、覆盖数据盘、替换配置后由入口 reload）。
 - `pwa.ts`：生产环境注册 Service Worker。
 
@@ -112,6 +114,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `wisp-dialog.ts`：Wisp 代理与 Tailscale/headscale 设置表单。
 - `tailscale.ts`：Tailscale 状态图标标题、状态文本、登录链接弹窗。
 - `keys.ts`：移动端快捷按键栏、Termux 配置文件编辑弹窗、`CTRL`/`ALT` 一次性修饰输入转换。
+- `keyboard-panel.ts`：快捷键设置弹窗，键盘图上的按键点击切换是否交给浏览器处理。
 
 ### `public/`
 
@@ -127,6 +130,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `tools/kwfs.c`：guest 内 `getxattr` / `setxattr` / `removexattr` 小工具，支持文件管理器 ACL 功能。
 - `tests/audio.test.mjs`：音频设置与 PCM 缩放。
 - `tests/backup.test.mjs`：备份容器构建与解析错误。
+- `tests/browser-keys.test.mjs`：浏览器快捷键键盘布局与选择列表规范化。
 - `tests/devices.test.mjs`：设备设置规范化。
 - `tests/distro-cache.test.mjs`：缓存元数据校验、文件名、只读块设备读取。
 - `tests/domain.test.mjs`：ACL、快捷按键配置、路径工具、Tailscale 校验。
@@ -151,7 +155,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 
 ### 输入与终端
 
-- xterm 输入 → `TerminalTabs` → `applyInputModifiers`（快捷栏 CTRL/ALT）→ PTY 写入。
+- xterm 输入 → `TerminalTabs` → 浏览器快捷键透传判断 → `applyInputModifiers`（快捷栏 CTRL/ALT）→ PTY 写入。被选中的浏览器快捷键不发送到 guest，也不阻止浏览器默认行为。
 - PTY 输出 → `TerminalTabs.pumpOutput` → xterm 写入。
 - 移动端快捷栏由 `src/ui/keys.ts` 渲染，配置来自 guest 配置文件。
 
@@ -182,6 +186,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `webterm.devices`：设备开关。
 - `webterm.machine`：机器配置。
 - `webterm.locale`：界面语言。
+- `webterm.browserKeys`：交给浏览器处理的按键 code 列表。
 - `distro-cache.v1`：镜像缓存元数据（非 `webterm.` 前缀，不进入备份）。
 - `kernel-cache.v1`：内核缓存元数据（非 `webterm.` 前缀，不进入备份）。
 
