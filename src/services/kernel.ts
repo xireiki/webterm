@@ -33,7 +33,7 @@ import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings } from "../domain/devices"
 import { DEFAULT_MACHINE_SETTINGS, normalizeMachineSettings, resolveMemoryMiB, type MachineSettings } from "../domain/machine";
 import { createVolumeSink, type AudioBootOptions } from "./audio";
 import { resetAllDataDisks, type DataDiskBackend } from "./data-disk";
-import { openCachedDistro, refreshDistroCache } from "./distro-cache";
+import { invalidateDistroCache, openCachedDistro, refreshDistroCache } from "./distro-cache";
 export type { AudioIn, AudioInState, AudioOutState, BootProgress, Camera, CameraState, InputState, Pty } from "unkernel";
 export type { DeviceSettings } from "../domain/devices";
 
@@ -275,6 +275,7 @@ export class KernelSession {
           kernel = await startCached(cached);
         } catch (err) {
           console.warn("[webterm] failed to boot from cached distro image, retrying from network:", err);
+          await invalidateDistroCache();
           latest = await resolveDistro();
           kernel = await start(latest.url);
         }
