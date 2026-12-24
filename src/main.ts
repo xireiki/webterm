@@ -112,7 +112,7 @@ settingsDialog.addEventListener(
   "click",
   (e) => {
     const btn = (e.target as Element).closest("button");
-    if (!btn || btn.classList.contains("dialog-close")) return;
+    if (!btn || !btn.matches("#settings-display-btn, #clear-data")) return;
     settingsDialog.close();
   },
   true,
