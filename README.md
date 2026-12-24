@@ -1,6 +1,12 @@
-# webterm
+<p align="center">
+  <img src="public/icons/icon.svg" alt="webterm" width="96">
+</p>
 
-在浏览器中运行的 Alpine Linux 终端。基于 [unkernel](https://www.npmjs.com/package/unkernel) 在 WebAssembly 中启动内核，终端界面使用 [xterm.js](https://xtermjs.org/)。
+<h1 align="center">webterm</h1>
+
+<p align="center">在浏览器中运行的 Alpine Linux 终端。基于 <a href="https://www.npmjs.com/package/unkernel">unkernel</a> 在 WebAssembly 中启动内核，终端界面使用 <a href="https://xtermjs.org/">xterm.js</a>。</p>
+
+<p align="center">简体中文 | <a href="README.en.md">English</a></p>
 
 ## 功能
 
