@@ -491,18 +491,7 @@ body {
   border-radius: 4px;
 }
 
-#file-manager,
-#fm-op,
-#wisp-op,
-#audio-op,
-#tailscale-op,
-#keys-op,
-#usb-op,
-#devices-op,
-#status-op,
-#machine-op,
-#settings-op,
-#backup-op {
+dialog {
   color: var(--fg);
   background: var(--panel);
   border: 1px solid var(--border);
@@ -526,18 +515,7 @@ body {
   overflow: hidden;
 }
 
-#file-manager::backdrop,
-#fm-op::backdrop,
-#wisp-op::backdrop,
-#audio-op::backdrop,
-#tailscale-op::backdrop,
-#keys-op::backdrop,
-#usb-op::backdrop,
-#devices-op::backdrop,
-#status-op::backdrop,
-#machine-op::backdrop,
-#settings-op::backdrop,
-#backup-op::backdrop {
+dialog::backdrop {
   background: rgba(0, 0, 0, 0.65);
 }
 
@@ -549,7 +527,8 @@ body {
 #usb-op,
 #devices-op,
 #status-op,
-#machine-op {
+#machine-op,
+#locale-op {
   width: min(560px, 92vw);
   max-width: none;
   max-height: 88vh;
