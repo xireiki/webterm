@@ -529,10 +529,22 @@ dialog::backdrop {
 #status-op,
 #machine-op,
 #locale-op {
-  width: min(560px, 92vw);
+  width: min(420px, 92vw);
   max-width: none;
   max-height: 88vh;
   overflow: hidden;
+}
+
+#wisp-op,
+#machine-op,
+#keys-op {
+  width: min(480px, 92vw);
+}
+
+#audio-op,
+#devices-op,
+#locale-op {
+  width: min(360px, 92vw);
 }
 
 #settings-op,
