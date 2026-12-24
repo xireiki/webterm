@@ -7,6 +7,7 @@ export interface MachineSettings {
   worker: boolean;
   jit: boolean;
   verbose: boolean;
+  autoUpdate: boolean;
   swap: MachineSwap;
   cmdline: string;
 }
@@ -17,6 +18,7 @@ export const DEFAULT_MACHINE_SETTINGS: MachineSettings = {
   worker: true,
   jit: true,
   verbose: false,
+  autoUpdate: false,
   swap: "off",
   cmdline: "console=hvc0 rdinit=/init",
 };
@@ -50,6 +52,7 @@ export function normalizeMachineSettings(value: unknown): MachineSettings {
     worker: true,
     jit: typeof raw.jit === "boolean" ? raw.jit : DEFAULT_MACHINE_SETTINGS.jit,
     verbose: typeof raw.verbose === "boolean" ? raw.verbose : DEFAULT_MACHINE_SETTINGS.verbose,
+    autoUpdate: typeof raw.autoUpdate === "boolean" ? raw.autoUpdate : DEFAULT_MACHINE_SETTINGS.autoUpdate,
     swap: raw.swap === "off" || raw.swap === "zram" || raw.swap === "zswap" ? raw.swap : DEFAULT_MACHINE_SETTINGS.swap,
     cmdline: cmdline || DEFAULT_MACHINE_SETTINGS.cmdline,
   };

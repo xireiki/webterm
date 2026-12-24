@@ -33,7 +33,14 @@ import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings } from "../domain/devices"
 import { DEFAULT_MACHINE_SETTINGS, normalizeMachineSettings, resolveMemoryMiB, type MachineSettings } from "../domain/machine";
 import { createVolumeSink, type AudioBootOptions } from "./audio";
 import { resetAllDataDisks, type DataDiskBackend } from "./data-disk";
-import { invalidateDistroCache, openCachedDistro, refreshDistroCache } from "./distro-cache";
+import {
+  invalidateDistroCache,
+  invalidateKernelCache,
+  openCachedDistro,
+  openCachedKernel,
+  refreshDistroCache,
+  refreshKernelCache,
+} from "./distro-cache";
 export type { AudioIn, AudioInState, AudioOutState, BootProgress, Camera, CameraState, InputState, Pty } from "unkernel";
 export type { DeviceSettings } from "../domain/devices";
 
@@ -66,11 +73,19 @@ async function resolveReleaseTag(): Promise<string> {
   throw lastError instanceof Error ? lastError : new Error("failed to resolve latest unkernel release");
 }
 
-async function resolveDistro(): Promise<{ tag: string; url: string }> {
+interface ReleaseInfo {
+  tag: string;
+  url: string;
+  kernelUrl: string;
+}
+
+async function resolveDistro(): Promise<ReleaseInfo> {
   const tag = RELEASE_TAG || (await resolveReleaseTag());
+  const base = `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag)}`;
   return {
     tag,
-    url: `${GH_PROXY}https://github.com/${RELEASE_REPO}/releases/download/${encodeURIComponent(tag)}/alpine.erofs`,
+    url: `${base}/alpine.erofs`,
+    kernelUrl: `${base}/unkernel.wasm`,
   };
 }
 
@@ -223,10 +238,11 @@ export class KernelSession {
       state: { keyboard: false, mouse: false, tablet: false },
       listener: null,
     };
-    const start = (distro: DistroSource) =>
+    const start = (distro: DistroSource, cachedKernel?: Uint8Array) =>
       createKernel({
         worker: true,
         distro,
+        ...(cachedKernel ? { kernel: cachedKernel } : {}),
         cpus: settings.cpus,
         memoryMiB,
         jit: settings.jit,
@@ -255,10 +271,22 @@ export class KernelSession {
         va: true,
         onProgress,
       });
+    let cachedKernel: Uint8Array | undefined;
+    const startWithKernel = async (distro: DistroSource) => {
+      if (!cachedKernel) return start(distro);
+      try {
+        return await start(distro, cachedKernel);
+      } catch (err) {
+        cachedKernel = undefined;
+        console.warn("[webterm] failed to boot from cached kernel, retrying with bundled kernel:", err);
+        await invalidateKernelCache();
+        return start(distro);
+      }
+    };
     const startCached = async (cached: NonNullable<Awaited<ReturnType<typeof openCachedDistro>>>) => {
       const url = URL.createObjectURL(cached.file);
       try {
-        const kernel = await start({ kind: "http", url, readOnly: true });
+        const kernel = await startWithKernel({ kind: "http", url, readOnly: true });
         void kernel.exited.finally(() => URL.revokeObjectURL(url));
         return kernel;
       } catch (err) {
@@ -267,8 +295,9 @@ export class KernelSession {
       }
     };
     try {
+      cachedKernel = (await openCachedKernel())?.bytes;
       const cached = await openCachedDistro();
-      let latest: { tag: string; url: string } | undefined;
+      let latest: ReleaseInfo | undefined;
       let kernel;
       if (cached) {
         try {
@@ -277,17 +306,23 @@ export class KernelSession {
           console.warn("[webterm] failed to boot from cached distro image, retrying from network:", err);
           await invalidateDistroCache();
           latest = await resolveDistro();
-          kernel = await start(latest.url);
+          kernel = await startWithKernel(latest.url);
         }
       } else {
         latest = await resolveDistro();
-        kernel = await start(latest.url);
+        kernel = await startWithKernel(latest.url);
       }
       const session = new KernelSession(kernel, audio, volume, audioIn, camera, input, deviceListeners);
       await session.ensureGuestUser();
-      void refreshDistroCache(resolveDistro, latest).catch((err) => {
-        console.warn("[webterm] distro cache update failed:", err);
-      });
+      if (settings.autoUpdate) {
+        const release = latest ? Promise.resolve(latest) : resolveDistro();
+        void refreshDistroCache(() => release).catch((err) => {
+          console.warn("[webterm] distro cache update failed:", err);
+        });
+        void refreshKernelCache(() => release.then(({ tag, kernelUrl }) => ({ tag, url: kernelUrl }))).catch((err) => {
+          console.warn("[webterm] kernel cache update failed:", err);
+        });
+      }
       return session;
     } catch (err) {
       await Promise.allSettled([audio.close(), audioIn?.close(), camera?.close()]);

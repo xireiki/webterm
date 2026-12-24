@@ -14,6 +14,7 @@ test("normalizeMachineSettings defaults when absent or invalid", () => {
   assert.deepEqual(normalizeMachineSettings(undefined), DEFAULT_MACHINE_SETTINGS);
   assert.deepEqual(normalizeMachineSettings([]), DEFAULT_MACHINE_SETTINGS);
   assert.deepEqual(normalizeMachineSettings("machine"), DEFAULT_MACHINE_SETTINGS);
+  assert.equal(DEFAULT_MACHINE_SETTINGS.autoUpdate, false);
 });
 
 test("normalizeMachineSettings clamps CPUs and always enables worker", () => {
@@ -36,6 +37,8 @@ test("normalizeMachineSettings validates memory, swap, flags and cmdline", () =>
   assert.equal(normalizeMachineSettings({ swap: "disk" }).swap, "off");
   assert.equal(normalizeMachineSettings({ jit: false, verbose: true }).jit, false);
   assert.equal(normalizeMachineSettings({ verbose: true }).verbose, true);
+  assert.equal(normalizeMachineSettings({ autoUpdate: true }).autoUpdate, true);
+  assert.equal(normalizeMachineSettings({ autoUpdate: "true" }).autoUpdate, false);
   assert.equal(normalizeMachineSettings({ cmdline: "  console=hvc0\n\tquiet  " }).cmdline, "console=hvc0 quiet");
   assert.equal(normalizeMachineSettings({ cmdline: "\u0000\t " }).cmdline, DEFAULT_MACHINE_SETTINGS.cmdline);
 });

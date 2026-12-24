@@ -86,6 +86,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
 
   const jit = switchField("JIT 编译器", current.jit);
   const verbose = switchField("详细启动日志", current.verbose);
+  const autoUpdate = switchField("自动更新内核和镜像", current.autoUpdate);
 
   const swapIndex = Math.max(
     0,
@@ -123,6 +124,10 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
     current.verbose = verbose.input.checked;
     persist();
   });
+  autoUpdate.input.addEventListener("change", () => {
+    current.autoUpdate = autoUpdate.input.checked;
+    persist();
+  });
   swapField.control.addEventListener("change", () => {
     const selected = SWAP_OPTIONS[swapField.value()];
     if (!selected) return;
@@ -145,6 +150,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
   save.addEventListener("click", () => {
     current.jit = jit.input.checked;
     current.verbose = verbose.input.checked;
+    current.autoUpdate = autoUpdate.input.checked;
     current.swap = SWAP_OPTIONS[swapField.value()][0];
     current.cmdline = cmdlineInput.value;
     persist();
@@ -210,6 +216,7 @@ export function initMachinePanel(options: MachinePanelOptions): MachinePanelCont
     memoryField.wrap,
     jit.wrap,
     verbose.wrap,
+    autoUpdate.wrap,
     swapField.wrap,
     cmdlineField,
     runtimeEl,

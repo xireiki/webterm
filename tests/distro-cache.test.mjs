@@ -4,9 +4,14 @@ import {
   CachedDistroBlockDevice,
   DISTRO_CACHE_META_KEY,
   DISTRO_CACHE_VERSION,
+  KERNEL_CACHE_META_KEY,
+  KERNEL_CACHE_VERSION,
   makeDistroFileName,
+  makeKernelFileName,
   parseDistroCacheMeta,
+  parseKernelCacheMeta,
   shouldUpdateDistroCache,
+  shouldUpdateKernelCache,
 } from "../src/domain/distro-cache.ts";
 
 const file = makeDistroFileName("0123456789abcdef0123456789abcdef");
@@ -42,6 +47,40 @@ test("shouldUpdateDistroCache compares tags", () => {
   assert.equal(shouldUpdateDistroCache("v1", "v2"), true);
   assert.equal(shouldUpdateDistroCache(null, "v2"), true);
   assert.equal(shouldUpdateDistroCache(undefined, "v2"), true);
+});
+
+const kernelFile = makeKernelFileName("0123456789abcdef0123456789abcdef");
+const kernelMeta = {
+  version: KERNEL_CACHE_VERSION,
+  tag: "v1.0.0",
+  url: "https://example.com/unkernel.wasm",
+  fileName: kernelFile,
+  size: 13346400,
+  updatedAt: 123,
+};
+
+test("parseKernelCacheMeta accepts a valid record", () => {
+  assert.equal(KERNEL_CACHE_META_KEY, "kernel-cache.v1");
+  assert.deepEqual(parseKernelCacheMeta(JSON.stringify(kernelMeta)), kernelMeta);
+});
+
+test("parseKernelCacheMeta rejects malformed records", () => {
+  assert.equal(parseKernelCacheMeta(null), null);
+  assert.equal(parseKernelCacheMeta("not json"), null);
+  assert.equal(parseKernelCacheMeta("[]"), null);
+  assert.equal(parseKernelCacheMeta(JSON.stringify({ ...kernelMeta, version: 2 })), null);
+  assert.equal(parseKernelCacheMeta(JSON.stringify({ ...kernelMeta, tag: "" })), null);
+  assert.equal(parseKernelCacheMeta(JSON.stringify({ ...kernelMeta, url: "file:///tmp/x" })), null);
+  assert.equal(parseKernelCacheMeta(JSON.stringify({ ...kernelMeta, fileName: "../x.wasm" })), null);
+  assert.equal(parseKernelCacheMeta(JSON.stringify({ ...kernelMeta, size: 4 })), null);
+  assert.equal(parseKernelCacheMeta(JSON.stringify({ ...kernelMeta, updatedAt: "now" })), null);
+});
+
+test("shouldUpdateKernelCache compares tags", () => {
+  assert.equal(shouldUpdateKernelCache("v1", "v1"), false);
+  assert.equal(shouldUpdateKernelCache("v1", "v2"), true);
+  assert.equal(shouldUpdateKernelCache(null, "v2"), true);
+  assert.equal(shouldUpdateKernelCache(undefined, "v2"), true);
 });
 
 test("CachedDistroBlockDevice fills views across offsets", async () => {
