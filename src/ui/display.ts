@@ -5,13 +5,15 @@ export class GraphicsView {
   private readonly panel = document.querySelector<HTMLElement>("#display-view")!;
   private readonly canvas = document.querySelector<HTMLCanvasElement>("#display-canvas")!;
   private readonly empty = document.querySelector<HTMLElement>("#display-empty")!;
-  private readonly ctx = this.canvas.getContext("2d")!;
+  private readonly ctx = this.canvas.getContext("2d", { alpha: false, desynchronized: true })!;
   private session: KernelSession | null = null;
   private frameId = 0;
   private visible = false;
   private lastX = 0;
   private lastY = 0;
   private pointerKnown = false;
+  private image: ImageData | null = null;
+  private lastFrameSeq = -1;
 
   constructor(private readonly onFocusTerminal: () => void) {
     this.canvas.tabIndex = 0;
@@ -39,6 +41,8 @@ export class GraphicsView {
 
   attach(session: KernelSession): void {
     this.session = session;
+    this.image = null;
+    this.lastFrameSeq = -1;
   }
 
   detach(): void {
@@ -58,6 +62,7 @@ export class GraphicsView {
     cancelAnimationFrame(this.frameId);
     if (open) {
       this.pointerKnown = false;
+      this.lastFrameSeq = -1;
       this.draw();
       this.onFocusTerminal();
     } else {
@@ -172,22 +177,38 @@ export class GraphicsView {
 
     const drawn = session.drawDisplay(this.ctx);
     if (drawn !== null) {
+      this.lastFrameSeq = -1;
       if (drawn) this.empty.hidden = true;
       return;
     }
 
-    const frame = session.displayFrame();
+    const seq = session.displayFrameSeq();
+    if (seq !== null && seq === this.lastFrameSeq) {
+      session.requestDisplayFrame();
+      return;
+    }
+
+    const frame = session.displayFrame(this.image?.data);
     if (!frame) {
       this.empty.hidden = false;
       return;
     }
-    if (this.canvas.width !== frame.width || this.canvas.height !== frame.height) {
-      this.canvas.width = frame.width;
-      this.canvas.height = frame.height;
+    if (seq !== null) this.lastFrameSeq = seq;
+    if (
+      !this.image ||
+      this.image.width !== frame.width ||
+      this.image.height !== frame.height ||
+      this.canvas.width !== frame.width ||
+      this.canvas.height !== frame.height
+    ) {
+      if (this.canvas.width !== frame.width || this.canvas.height !== frame.height) {
+        this.canvas.width = frame.width;
+        this.canvas.height = frame.height;
+      }
+      this.image = this.ctx.createImageData(frame.width, frame.height);
     }
-    const image = this.ctx.createImageData(frame.width, frame.height);
-    image.data.set(frame.data);
-    this.ctx.putImageData(image, 0, 0);
+    if (frame.data !== this.image.data) this.image.data.set(frame.data);
+    this.ctx.putImageData(this.image, 0, 0);
     this.empty.hidden = true;
   }
 }

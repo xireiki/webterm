@@ -369,8 +369,18 @@ export class KernelSession {
     return this.kernel.gl?.gpu?.drawFrame(ctx) ?? null;
   }
 
-  displayFrame(): DisplayFrame | null {
-    return this.kernel.frame();
+  displayFrame(out?: Uint8ClampedArray): DisplayFrame | null {
+    return this.kernel.frame(out);
+  }
+
+  displayFrameSeq(): number | null {
+    const kernel = this.kernel as KernelHandle & { frameSeq?: unknown };
+    return typeof kernel.frameSeq === "number" ? kernel.frameSeq : null;
+  }
+
+  requestDisplayFrame(): void {
+    const kernel = this.kernel as KernelHandle & { requestFrame?: () => void };
+    if (typeof kernel.requestFrame === "function") kernel.requestFrame();
   }
 
   exec(file: string, args: readonly string[], opts?: ExecOptions & { encoding?: "utf8" }): Promise<ExecResult<string>>;
