@@ -14,6 +14,7 @@ import { loadMachineSettings, saveMachineSettings } from "./services/machine";
 import { registerServiceWorker } from "./services/pwa";
 import { buildTailscaleSpec, loadTailscaleSettings, recordTailscaleState } from "./services/tailscale";
 import { loadWispServers } from "./services/wisp";
+import { openAboutDialog } from "./ui/about";
 import { openAudioDialog } from "./ui/audio-dialog";
 import { BootScreen } from "./ui/boot";
 import { bindDialog } from "./ui/dialog";
@@ -46,6 +47,7 @@ const audioBtn = document.querySelector<HTMLButtonElement>("#audio-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const settingsMachineBtn = document.querySelector<HTMLButtonElement>("#settings-machine-btn")!;
 const settingsLocaleBtn = document.querySelector<HTMLButtonElement>("#settings-locale-btn")!;
+const aboutBtn = document.querySelector<HTMLButtonElement>("#about-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
 const backupMenuBtn = document.querySelector<HTMLButtonElement>("#backup-menu-btn")!;
 const backupDialog = document.querySelector<HTMLDialogElement>("#backup-op")!;
@@ -119,6 +121,7 @@ settingsBtn.addEventListener("click", () => {
 });
 settingsMachineBtn.addEventListener("click", () => machinePanel.open());
 settingsLocaleBtn.addEventListener("click", openLocaleDialog);
+aboutBtn.addEventListener("click", openAboutDialog);
 keyboardBtn.addEventListener("click", () =>
   openKeyboardPanel({ getKeys: loadBrowserKeys, setKeys: saveBrowserKeys }),
 );

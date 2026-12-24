@@ -529,6 +529,7 @@ dialog::backdrop {
 #status-op,
 #machine-op,
 #locale-op,
+#about-op,
 #keyboard-op {
   width: min(420px, 92vw);
   max-width: none;
@@ -544,7 +545,8 @@ dialog::backdrop {
 
 #audio-op,
 #devices-op,
-#locale-op {
+#locale-op,
+#about-op {
   width: min(360px, 92vw);
 }
 
@@ -905,10 +907,19 @@ dialog::backdrop {
   white-space: nowrap;
 }
 
-.dialog-close {
+.dialog-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: none;
-  border: 1px solid var(--border);
-  padding: 3px 8px;
+  margin-left: auto;
+}
+
+.dialog-close,
+.dialog-head-action {
+  flex: none;
+  border: 0;
+  padding: 3px 5px;
   background: transparent;
   color: var(--fg);
   font: inherit;
@@ -916,9 +927,57 @@ dialog::backdrop {
   cursor: pointer;
 }
 
-.dialog-close:hover {
-  border-color: var(--accent);
+.dialog-head-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.dialog-head-action svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.dialog-close:hover,
+.dialog-head-action:hover {
   color: var(--accent);
+}
+
+.about-fields {
+  gap: 12px;
+}
+
+.about-desc {
+  margin: 0;
+}
+
+.about-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.about-list dt {
+  color: var(--dim);
+}
+
+.about-list dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.about-list a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.about-list a:hover {
+  text-decoration: underline;
 }
 
 .fm-form-fields {
