@@ -1,5 +1,6 @@
 import { errorText } from "../domain/format";
-import { DEFAULT_CONFIG, DEFAULT_ROWS, MODIFIERS, keyToData, parseConfig } from "../domain/keys-config";
+import { t } from "../domain/i18n";
+import { DEFAULT_ROWS, MODIFIERS, defaultConfigText, keyToData, parseConfig } from "../domain/keys-config";
 import { openDialogForm, textAreaField } from "./form";
 
 const DISPLAY_KEYS: Record<string, string> = {
@@ -84,22 +85,22 @@ async function openKeysDialog(): Promise<void> {
       current = await storage.loadText();
     } catch {}
   }
-  const field = textAreaField("~/.webterm/webterm.properties", current ?? DEFAULT_CONFIG);
+  const field = textAreaField("~/.webterm/webterm.properties", current ?? defaultConfigText());
   const body = document.createElement("div");
   body.className = "fm-form-fields";
   body.append(field.wrap);
-  openDialogForm(dialog, "快捷按键", body, "保存", async () => {
+  openDialogForm(dialog, t("common.shortcutKeys"), body, t("common.save"), async () => {
     const parsed = parseConfig(field.input.value);
     if (!parsed.ok) throw new Error(parsed.error);
-    if (!storage) throw new Error("内核未启动");
+    if (!storage) throw new Error(t("keys.notStarted"));
     try {
       await storage.saveText(field.input.value);
     } catch (err) {
-      throw new Error(`保存失败: ${errorText(err)}`);
+      throw new Error(t("keys.saveFailed", { error: errorText(err) }));
     }
     rows = parsed.rows;
     renderBar();
-  }, "配置文件 ~/.webterm/webterm.properties，格式与 Termux extra-keys 相同：每行一个 key = value，# 开头为注释。保存后立即生效；在终端或文件管理器中编辑后刷新页面生效。");
+  }, t("keys.hint"));
 }
 
 export function applyShortcutConfig(text: string): void {

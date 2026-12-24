@@ -1,3 +1,4 @@
+import { t } from "../domain/i18n";
 import {
   hasSavedTailscaleAuthKey,
   isTailscaleServer,
@@ -11,31 +12,35 @@ import { currentTailscaleAuthURL, tailscaleStatusLines } from "./tailscale";
 
 export function openWispDialog(): void {
   const dialog = document.querySelector<HTMLDialogElement>("#wisp-op")!;
-  const wispField = textAreaField("Wisp 代理地址", loadWispServers().join("\n"));
+  const wispField = textAreaField(t("network.wispAddress"), loadWispServers().join("\n"));
 
   const title = document.createElement("h4");
   title.className = "fm-section-title";
   title.textContent = "Tailscale";
   const tsHint = document.createElement("p");
   tsHint.className = "fm-hint";
-  tsHint.textContent =
-    "启用后 guest 加入 tailnet，可通过 100.x 地址或 MagicDNS 名称访问 tailnet 设备，其他流量仍走 Wisp；选择 exit node 时，其他流量改走该节点。";
+  tsHint.textContent = t("network.tailscaleHint");
   const settings = loadTailscaleSettings();
-  const enabled = switchField("启用 Tailscale", settings.enabled);
-  const controlURL = textField("登录服务器", settings.controlURL, "text", "留空使用 Tailscale 官方服务器");
-  const controlPublicKey = textField("登录服务器公钥（headscale）", settings.controlPublicKey, "text", "mkey:…");
+  const enabled = switchField(t("network.enableTailscale"), settings.enabled);
+  const controlURL = textField(t("network.controlURL"), settings.controlURL, "text", t("network.controlURLPlaceholder"));
+  const controlPublicKey = textField(t("network.controlPublicKey"), settings.controlPublicKey, "text", "mkey:…");
   const authPlaceholder = hasSavedTailscaleAuthKey(settings.controlURL)
-    ? "已保存，留空继续使用"
-    : "tskey-auth-…（留空使用交互登录）";
-  const authKey = textField("Auth key", "", "password", authPlaceholder);
+    ? t("network.authKeySaved")
+    : t("network.authKeyPlaceholder");
+  const authKey = textField(t("network.authKey"), "", "password", authPlaceholder);
   controlURL.input.addEventListener("input", () => {
     authKey.input.placeholder = hasSavedTailscaleAuthKey(controlURL.input.value)
-      ? "已保存，留空继续使用"
-      : "tskey-auth-…（留空使用交互登录）";
+      ? t("network.authKeySaved")
+      : t("network.authKeyPlaceholder");
   });
-  const hostname = textField("主机名", settings.hostname, "text", "webterm");
-  const exitNode = textField("Exit node", savedTailscaleExitNode(settings.controlURL), "text", "设备名称或 100.x 地址（可选）");
-  const acceptRoutes = switchField("接受子网路由", settings.acceptRoutes);
+  const hostname = textField(t("network.hostname"), settings.hostname, "text", "webterm");
+  const exitNode = textField(
+    t("network.exitNode"),
+    savedTailscaleExitNode(settings.controlURL),
+    "text",
+    t("network.exitNodePlaceholder"),
+  );
+  const acceptRoutes = switchField(t("network.acceptRoutes"), settings.acceptRoutes);
   const persistSwitches = (): void => {
     const latest = loadTailscaleSettings();
     saveTailscaleSettings(
@@ -45,10 +50,10 @@ export function openWispDialog(): void {
   };
   enabled.input.addEventListener("change", persistSwitches);
   acceptRoutes.input.addEventListener("change", persistSwitches);
-  const forget = switchField("忘记此设备（清除保存的节点身份和 auth key）");
+  const forget = switchField(t("network.forget"));
   const authNote = document.createElement("p");
   authNote.className = "fm-hint";
-  authNote.textContent = "Auth key 仅保存在当前浏览器，用于下一次登录，授权成功后自动删除。";
+  authNote.textContent = t("network.authNote");
 
   const status = document.createElement("div");
   status.className = "fm-hint ts-status";
@@ -65,7 +70,7 @@ export function openWispDialog(): void {
     link.href = authURL;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = "打开 Tailscale 登录链接";
+    link.textContent = t("network.openLogin");
     status.append(link);
   }
 
@@ -86,13 +91,13 @@ export function openWispDialog(): void {
     forget.wrap,
     status,
   );
-  openDialogForm(dialog, "网络", body, "保存", async () => {
+  openDialogForm(dialog, t("common.network"), body, t("common.save"), async () => {
     const servers = wispField.input.value.split(/[\s,]+/).filter(Boolean);
     for (const server of servers) {
-      if (!isWispAddress(server)) throw new Error(`无效的 Wisp 地址: ${server}`);
+      if (!isWispAddress(server)) throw new Error(t("network.invalidWisp", { server }));
     }
     if (!isTailscaleServer(controlURL.input.value)) {
-      throw new Error(`无效的登录服务器地址: ${controlURL.input.value.trim()}`);
+      throw new Error(t("network.invalidControlURL", { url: controlURL.input.value.trim() }));
     }
     saveWispServers(servers);
     saveTailscaleSettings(
@@ -110,5 +115,5 @@ export function openWispDialog(): void {
       },
     );
     location.reload();
-  }, "每行一个地址，留空恢复默认。保存后页面会重新加载以重启内核。");
+  }, t("network.hint"));
 }

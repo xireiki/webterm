@@ -1,6 +1,7 @@
 import type { ExecResult, Subprocess } from "unkernel";
 import { encodeAcl as encodeAclBytes } from "../domain/acl";
 import { joinPath } from "../domain/paths";
+import { t } from "../domain/i18n";
 import type { KernelSession } from "./kernel";
 
 export interface Entry {
@@ -154,7 +155,7 @@ done
     }
     const [end, stderr] = await Promise.all([proc.ended, stderrP]);
     if (end.type !== "exit" || end.code !== 0) {
-      throw new Error(stderr.trim() || `写入失败（${end.type === "exit" ? end.code : end.type}）`);
+      throw new Error(stderr.trim() || t("disk.writeFailed", { reason: end.type === "exit" ? end.code : end.type }));
     }
   }
 
@@ -165,7 +166,7 @@ done
       new Response(proc.stderr).text(),
       proc.ended,
     ]);
-    if (end.type !== "exit" || end.code !== 0) throw new Error(stderr.trim() || "下载失败");
+    if (end.type !== "exit" || end.code !== 0) throw new Error(stderr.trim() || t("disk.downloadFailed"));
     return blob;
   }
 
@@ -173,7 +174,7 @@ done
     if (!this.helperPromise) {
       this.helperPromise = (async () => {
         const res = await fetch("/kwfs");
-        if (!res.ok) throw new Error(`无法加载 ACL helper (${res.status})`);
+        if (!res.ok) throw new Error(t("disk.aclHelperFailed", { status: res.status }));
         const bytes = new Uint8Array(await res.arrayBuffer());
         await this.run("sh", ["-c", "cat > /tmp/.kwfs && chmod 755 /tmp/.kwfs"], bytes);
       })();
@@ -188,7 +189,7 @@ done
     await this.ensureHelper();
     const res = await this.session.exec("/tmp/.kwfs", ["getxattr", path, name], { user: "root", encoding: "buffer" });
     if (res.exitCode === 3) return null;
-    if (res.exitCode !== 0) throw new Error(this.decodeBytes(res.stderr) || "读取 ACL 失败");
+    if (res.exitCode !== 0) throw new Error(this.decodeBytes(res.stderr) || t("disk.readAclFailed"));
     return res.stdout;
   }
 
@@ -196,11 +197,11 @@ done
     await this.ensureHelper();
     if (value === null) {
       const res = await this.session.exec("/tmp/.kwfs", ["removexattr", path, name], { user: "root" });
-      if (res.exitCode !== 0 && res.exitCode !== 3) throw new Error(res.stderr.trim() || "移除 ACL 失败");
+      if (res.exitCode !== 0 && res.exitCode !== 3) throw new Error(res.stderr.trim() || t("disk.removeAclFailed"));
       return;
     }
     const res = await this.session.exec("/tmp/.kwfs", ["setxattr", path, name], { user: "root", input: value });
-    if (res.exitCode !== 0) throw new Error(res.stderr.trim() || "写入 ACL 失败");
+    if (res.exitCode !== 0) throw new Error(res.stderr.trim() || t("disk.writeAclFailed"));
   }
 
   async resolveId(kind: "user" | "group", value: string): Promise<number> {
@@ -209,7 +210,9 @@ done
       kind === "user"
         ? await this.session.exec("id", ["-u", value], { user: "root" })
         : await this.session.exec("sh", ["-c", 'getent group "$1" | cut -d: -f3', "sh", value], { user: "root" });
-    if (res.exitCode !== 0 || !res.stdout.trim()) throw new Error(`找不到${kind === "user" ? "用户" : "组"} ${value}`);
+    if (res.exitCode !== 0 || !res.stdout.trim()) {
+      throw new Error(kind === "user" ? t("disk.userNotFound", { value }) : t("disk.groupNotFound", { value }));
+    }
     return Number(res.stdout.trim());
   }
 

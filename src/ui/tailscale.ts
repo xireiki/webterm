@@ -1,6 +1,8 @@
 import type { TailscaleStatus } from "unkernel";
+import { t } from "../domain/i18n";
 import { loginURL } from "../services/tailscale";
 import { bindDialog, createDialogHeader } from "./dialog";
+import { onLocaleChange } from "./i18n";
 import { setTailscaleIcon, type TailscaleIconKind } from "./status";
 
 let currentStatus: TailscaleStatus | null = null;
@@ -23,21 +25,26 @@ function stateTitle(status: TailscaleStatus): string {
   switch (status.state) {
     case "running":
       if (status.exitNode && !status.exitNode.usable) {
-        return `exit node ${status.exitNode.selected} 不可用 (${status.exitNode.reason ?? "未知原因"})`;
+        return t("tailscale.exitNodeUnavailable", {
+          node: status.exitNode.selected,
+          reason: status.exitNode.reason ?? t("machine.cpuLimit.unknown"),
+        });
       }
-      return `已连接${status.addresses[0] ? ` ${status.addresses[0]}` : ""}`;
+      return status.addresses[0]
+        ? t("tailscale.connectedAddress", { address: status.addresses[0] })
+        : t("tailscale.connected");
     case "needs-login":
-      return "需要登录";
+      return t("tailscale.needsLogin");
     case "needs-machine-auth":
-      return "等待管理员批准";
+      return t("tailscale.needsMachineAuth");
     case "starting":
     case "connecting":
     case "idle":
-      return "连接中";
+      return t("tailscale.connecting");
     case "stopped":
-      return "已停止";
+      return t("tailscale.stopped");
     case "logged-out":
-      return "已退出登录";
+      return t("tailscale.loggedOut");
     default:
       return status.error ?? status.state;
   }
@@ -48,7 +55,7 @@ function refreshIcon(): void {
     setTailscaleIcon("off", "");
     return;
   }
-  const title = currentError || (currentStatus ? stateTitle(currentStatus) : "Tailscale 未启动");
+  const title = currentError || (currentStatus ? stateTitle(currentStatus) : t("tailscale.notStarted"));
   setTailscaleIcon(iconKind(currentStatus), title);
 }
 
@@ -66,7 +73,7 @@ export function setTailscaleStatus(status: TailscaleStatus): void {
 export function setTailscaleAuthURL(value: string): void {
   const url = loginURL(value);
   if (!url) {
-    currentError = "登录服务器返回了无效的登录链接";
+    currentError = t("tailscale.invalidLoginURL");
     refreshIcon();
     return;
   }
@@ -82,7 +89,7 @@ export function setTailscaleAuthURL(value: string): void {
 export function setTailscaleUnavailable(reason: string): void {
   currentStatus = null;
   currentAuthURL = null;
-  currentError = `Tailscale 未启动: ${reason}`;
+  currentError = t("tailscale.unavailable", { reason });
   refreshIcon();
 }
 
@@ -92,19 +99,24 @@ export function tailscaleStatusLines(): string[] {
   if (currentStatus) {
     lines.push(`Tailscale: ${stateTitle(currentStatus)}`);
     if (currentStatus.state === "running" || currentStatus.name || currentStatus.addresses.length) {
-      if (currentStatus.name) lines.push(`名称: ${currentStatus.name}`);
-      if (currentStatus.addresses.length) lines.push(`地址: ${currentStatus.addresses.join(", ")}`);
+      if (currentStatus.name) lines.push(t("tailscale.name", { name: currentStatus.name }));
+      if (currentStatus.addresses.length) {
+        lines.push(t("tailscale.addresses", { addresses: currentStatus.addresses.join(", ") }));
+      }
     }
     if (currentStatus.exitNode) {
       lines.push(
         currentStatus.exitNode.usable
-          ? `Exit node: ${currentStatus.exitNode.selected} 已生效`
-          : `Exit node: ${currentStatus.exitNode.selected} 不可用 (${currentStatus.exitNode.reason ?? "未知原因"})`,
+          ? t("tailscale.exitNodeActive", { node: currentStatus.exitNode.selected })
+          : t("tailscale.exitNodeFailed", {
+              node: currentStatus.exitNode.selected,
+              reason: currentStatus.exitNode.reason ?? t("machine.cpuLimit.unknown"),
+            }),
       );
     }
-    if (currentStatus.error) lines.push(`错误: ${currentStatus.error}`);
+    if (currentStatus.error) lines.push(t("tailscale.error", { error: currentStatus.error }));
   } else if (!currentError) {
-    lines.push("Tailscale: 尚未启动或未启用");
+    lines.push(t("tailscale.inactive"));
   }
   return lines;
 }
@@ -126,8 +138,10 @@ function showLoginDialog(url: string): void {
   link.rel = "noopener noreferrer";
   link.textContent = url;
   fields.append(link);
-  body.append(createDialogHeader("Tailscale 登录", "在浏览器中打开以下链接，将此设备加入 tailnet。"), fields);
+  body.append(createDialogHeader(t("common.tailscaleLogin"), t("tailscale.loginHint")), fields);
   dialog.replaceChildren(body);
   bindDialog(dialog);
   if (!dialog.open) dialog.showModal();
 }
+
+onLocaleChange(() => refreshIcon());

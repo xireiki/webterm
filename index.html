@@ -34,19 +34,19 @@
   <body>
     <div id="app">
       <header id="topbar">
-        <button id="settings-btn" class="brand" type="button" title="Settings" aria-label="Settings">
+        <button id="settings-btn" class="brand" type="button" title="Settings" aria-label="Settings" data-i18n-title="common.settings" data-i18n-aria-label="common.settings">
           <img src="/icons/icon.svg" alt="webterm" />
         </button>
         <nav id="tabs"></nav>
-        <button id="new-tab" title="New tab" disabled>+</button>
-        <button id="display-btn" title="Display" aria-label="Toggle display" disabled>
+        <button id="new-tab" title="New tab" data-i18n-title="common.newTab" disabled>+</button>
+        <button id="display-btn" title="Display" aria-label="Toggle display" data-i18n-title="common.display" data-i18n-aria-label="common.toggleDisplay" disabled>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="9" rx="1" />
             <path d="M5.5 14h5M8 11.5V14" />
           </svg>
         </button>
-        <button id="status" type="button" title="机器状态" aria-label="机器状态" disabled>booting…</button>
-        <button id="audio-btn" class="status-audio" type="button" title="Audio" aria-label="Audio" disabled>
+        <button id="status" type="button" title="机器状态" aria-label="机器状态" data-i18n-title="common.machineStatus" data-i18n-aria-label="common.machineStatus" disabled><span class="status-text" data-i18n="common.booting">booting…</span></button>
+        <button id="audio-btn" class="status-audio" type="button" title="Audio" aria-label="Audio" data-i18n-title="common.audio" data-i18n-aria-label="common.audio" disabled>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 6h2.5l3-2.5v9L5 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
             <path class="audio-waves" d="M10 5.5a3.5 3.5 0 0 1 0 5M12 3.6a6 6 0 0 1 0 8.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
@@ -57,38 +57,38 @@
       <main id="terminals">
         <div id="display-view">
           <canvas id="display-canvas" width="1280" height="720"></canvas>
-          <div id="display-empty">无显示输出</div>
+          <div id="display-empty" data-i18n="common.noDisplay">无显示输出</div>
         </div>
       </main>
       <div id="extra-keys"></div>
-      <dialog id="file-manager" aria-label="Disk files">
+      <dialog id="file-manager" aria-label="Disk files" data-i18n-aria-label="common.diskFiles">
         <div class="fm-shell">
           <header class="fm-head">
             <div class="fm-nav">
-              <button id="fm-up" type="button" title="Up">↑</button>
+              <button id="fm-up" type="button" title="Up" data-i18n-title="fileManager.up">↑</button>
               <div id="fm-path" class="fm-path"></div>
-              <button id="fm-refresh" type="button" title="Refresh">↻</button>
-              <button id="fm-newdir" type="button" title="New folder">新建</button>
-              <label class="fm-btn" title="Upload files">上传<input id="fm-upload" type="file" multiple hidden /></label>
-              <button id="fm-close" class="dialog-close" type="button" title="Close">×</button>
+              <button id="fm-refresh" type="button" title="Refresh" data-i18n-title="fileManager.refresh">↻</button>
+              <button id="fm-newdir" type="button" title="New folder" data-i18n-title="fileManager.newFolder" data-i18n="fileManager.newFolder">新建</button>
+              <label class="fm-btn" title="Upload files" data-i18n-title="fileManager.uploadTitle"><span data-i18n="fileManager.upload">上传</span><input id="fm-upload" type="file" multiple hidden /></label>
+              <button id="fm-close" class="dialog-close" type="button" title="Close" aria-label="Close" data-i18n-title="common.close" data-i18n-aria-label="common.close">×</button>
             </div>
             <div id="fm-actions" class="fm-actions">
-              <button type="button" data-op="open">打开</button>
-              <button type="button" data-op="edit">编辑</button>
-              <button type="button" data-op="download">下载</button>
-              <button type="button" data-op="rename">重命名</button>
-              <button type="button" data-op="chmod">权限</button>
-              <button type="button" data-op="chown">所有者</button>
+              <button type="button" data-op="open" data-i18n="fileManager.open">打开</button>
+              <button type="button" data-op="edit" data-i18n="fileManager.edit">编辑</button>
+              <button type="button" data-op="download" data-i18n="fileManager.download">下载</button>
+              <button type="button" data-op="rename" data-i18n="fileManager.rename">重命名</button>
+              <button type="button" data-op="chmod" data-i18n="fileManager.permissions">权限</button>
+              <button type="button" data-op="chown" data-i18n="fileManager.owner">所有者</button>
               <button type="button" data-op="acl">ACL</button>
-              <button type="button" data-op="attrs">属性</button>
-              <button type="button" data-op="delete">删除</button>
+              <button type="button" data-op="attrs" data-i18n="fileManager.attributes">属性</button>
+              <button type="button" data-op="delete" data-i18n="fileManager.delete">删除</button>
             </div>
           </header>
           <div class="fm-main">
             <div class="fm-list-wrap">
               <table class="fm-table">
                 <thead>
-                  <tr><th>名称</th><th>大小</th><th>权限</th><th>所有者</th><th>修改时间</th></tr>
+                  <tr><th data-i18n="fileManager.name">名称</th><th data-i18n="fileManager.size">大小</th><th data-i18n="fileManager.permissions">权限</th><th data-i18n="fileManager.owner">所有者</th><th data-i18n="fileManager.modified">修改时间</th></tr>
                 </thead>
                 <tbody id="fm-rows"></tbody>
               </table>
@@ -98,57 +98,67 @@
               <pre id="fm-preview-body">选择一个文本文件预览</pre>
               <textarea id="fm-editor" spellcheck="false" hidden></textarea>
               <div id="fm-editor-actions" class="fm-editor-actions" hidden>
-                <button id="fm-save" type="button">保存</button>
-                <button id="fm-cancel-edit" type="button">取消</button>
+                <button id="fm-save" type="button" data-i18n="common.save">保存</button>
+                <button id="fm-cancel-edit" type="button" data-i18n="common.cancel">取消</button>
               </div>
             </section>
           </div>
           <div id="fm-msg" class="fm-msg"></div>
         </div>
       </dialog>
-      <dialog id="fm-op" aria-label="File operation"></dialog>
-      <dialog id="wisp-op" aria-label="网络"></dialog>
-      <dialog id="audio-op" aria-label="音频设置"></dialog>
-      <dialog id="tailscale-op" aria-label="Tailscale login"></dialog>
-      <dialog id="keys-op" aria-label="Shortcut keys"></dialog>
-      <dialog id="usb-op" aria-label="USB devices"></dialog>
-      <dialog id="devices-op" aria-label="设备"></dialog>
-      <dialog id="status-op" aria-label="机器状态"></dialog>
-      <dialog id="machine-op" aria-label="机器配置"></dialog>
-      <dialog id="settings-op" aria-label="Settings">
+      <dialog id="fm-op" aria-label="File operation" data-i18n-aria-label="common.fileOperation"></dialog>
+      <dialog id="wisp-op" aria-label="网络" data-i18n-aria-label="common.network"></dialog>
+      <dialog id="audio-op" aria-label="音频设置" data-i18n-aria-label="common.audioSettings"></dialog>
+      <dialog id="tailscale-op" aria-label="Tailscale login" data-i18n-aria-label="common.tailscaleLogin"></dialog>
+      <dialog id="keys-op" aria-label="Shortcut keys" data-i18n-aria-label="common.shortcutKeys"></dialog>
+      <dialog id="usb-op" aria-label="USB devices" data-i18n-aria-label="common.usbDevices"></dialog>
+      <dialog id="devices-op" aria-label="设备" data-i18n-aria-label="common.devices"></dialog>
+      <dialog id="status-op" aria-label="机器状态" data-i18n-aria-label="common.machineStatus"></dialog>
+      <dialog id="machine-op" aria-label="机器配置" data-i18n-aria-label="common.machineConfig"></dialog>
+      <dialog id="locale-op" aria-label="语言" data-i18n-aria-label="common.language"></dialog>
+      <dialog id="settings-op" aria-label="Settings" data-i18n-aria-label="common.settings">
         <header class="dialog-head">
-          <h3>设置</h3>
-          <button class="dialog-close" type="button" title="Close" aria-label="Close">×</button>
+          <h3 data-i18n="common.settings">设置</h3>
+          <button class="dialog-close" type="button" title="Close" aria-label="Close" data-i18n-title="common.close" data-i18n-aria-label="common.close">×</button>
         </header>
         <div class="settings-list">
-          <button id="settings-machine-btn" type="button" title="机器配置" aria-label="机器配置">
+          <button id="settings-machine-btn" type="button" title="机器配置" aria-label="机器配置" data-i18n-title="common.machineConfig" data-i18n-aria-label="common.machineConfig">
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="4" y="4" width="8" height="8" rx="1" />
                 <path d="M6.5 1.5v2.5M9.5 1.5v2.5M6.5 12v2.5M9.5 12v2.5M1.5 6.5H4M1.5 9.5H4M12 6.5h2.5M12 9.5h2.5" />
               </svg>
             </span>
-            <span>机器</span>
+            <span data-i18n="common.machine">机器</span>
           </button>
-          <button class="status-disk" type="button" title="disk persisted" aria-label="Browse disk files" disabled>
+          <button class="status-disk" type="button" title="disk persisted" aria-label="Browse disk files" data-i18n-title="common.diskPersisted" data-i18n-aria-label="common.browseDiskFiles" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="1.5" y="1.5" width="13" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/>
                 <path d="M4.5 1.5v4h7v-4M4.5 14.5v-5h7v5" fill="none" stroke="currentColor" stroke-width="1.2"/>
               </svg>
             </span>
-            <span>磁盘文件</span>
+            <span data-i18n="common.diskFiles">磁盘文件</span>
           </button>
-          <button class="status-wisp" type="button" aria-label="Wisp servers" disabled>
+          <button id="settings-locale-btn" type="button" title="语言" aria-label="语言" data-i18n-title="common.language" data-i18n-aria-label="common.language">
+            <span class="settings-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M2 8h12M8 2c2 1.8 2.8 3.8 2.8 6S10 12.2 8 14M8 2c-2 1.8-2.8 3.8-2.8 6S6 12.2 8 14" />
+              </svg>
+            </span>
+            <span data-i18n="common.language">语言</span>
+          </button>
+          <button class="status-wisp" type="button" aria-label="Wisp servers" data-i18n-aria-label="common.wispServers" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
                 <path d="M2 8h12M8 2c2 1.8 2.8 3.8 2.8 6S10 12.2 8 14M8 2c-2 1.8-2.8 3.8-2.8 6S6 12.2 8 14" fill="none" stroke="currentColor" stroke-width="1.2"/>
               </svg>
             </span>
-            <span>网络</span>
+            <span data-i18n="common.network">网络</span>
           </button>
-          <button id="settings-audio-btn" class="status-audio" type="button" title="Audio" aria-label="Audio" disabled>
+          <button id="settings-audio-btn" class="status-audio" type="button" title="Audio" aria-label="Audio" data-i18n-title="common.audio" data-i18n-aria-label="common.audio" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M2.5 6h2.5l3-2.5v9L5 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
@@ -156,9 +166,9 @@
                 <path class="audio-mute" d="M10 5.5l4 5M14 5.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
               </svg>
             </span>
-            <span>音频</span>
+            <span data-i18n="common.audio">音频</span>
           </button>
-          <button class="status-usb" type="button" title="USB devices" aria-label="USB devices" disabled>
+          <button class="status-usb" type="button" title="USB devices" aria-label="USB devices" data-i18n-title="common.usbDevices" data-i18n-aria-label="common.usbDevices" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M8 13V3M8 5l-2.5-2V1.5M8 7l2.5-2V3.5M8 9l-2.5 2v1.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -166,9 +176,9 @@
                 <circle cx="8" cy="13" r="1.2" fill="currentColor"/>
               </svg>
             </span>
-            <span>USB 设备</span>
+            <span data-i18n="common.usbDevices">USB 设备</span>
           </button>
-          <button id="settings-devices-btn" type="button" title="Devices" aria-label="Devices" disabled>
+          <button id="settings-devices-btn" type="button" title="Devices" aria-label="Devices" data-i18n-title="common.devices" data-i18n-aria-label="common.devices" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
                 <path d="M2 4.5h12M2 8h12M2 11.5h12"/>
@@ -177,65 +187,65 @@
                 <circle cx="6.5" cy="11.5" r="1.4" fill="currentColor"/>
               </svg>
             </span>
-            <span>设备</span>
+            <span data-i18n="common.devices">设备</span>
           </button>
-          <button id="settings-display-btn" type="button" title="Display" aria-label="Toggle display" disabled>
+          <button id="settings-display-btn" type="button" title="Display" aria-label="Toggle display" data-i18n-title="common.display" data-i18n-aria-label="common.toggleDisplay" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
                 <rect x="1.5" y="2.5" width="13" height="9" rx="1" />
                 <path d="M5.5 14h5M8 11.5V14" />
               </svg>
             </span>
-            <span>显示器</span>
+            <span data-i18n="common.display">显示器</span>
           </button>
-          <button id="keys-btn" type="button" title="Shortcut keys" aria-label="Customize shortcut keys" disabled>
+          <button id="keys-btn" type="button" title="Shortcut keys" aria-label="Customize shortcut keys" data-i18n-title="common.shortcutKeys" data-i18n-aria-label="common.customizeShortcutKeys" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
                 <rect x="1.5" y="3.5" width="13" height="9" rx="1" />
                 <path d="M4 6h1M7 6h1M10 6h1M5 8.5h1M8 8.5h1M11 8.5h1M4.5 10.5h7" />
               </svg>
             </span>
-            <span>快捷按键</span>
+            <span data-i18n="common.shortcutKeys">快捷按键</span>
           </button>
-          <button id="backup-menu-btn" type="button" title="Backup / Import" aria-label="Backup / Import" disabled>
+          <button id="backup-menu-btn" type="button" title="Backup / Import" aria-label="Backup / Import" data-i18n-title="common.backupImport" data-i18n-aria-label="common.backupImport" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 13V3M2.5 5.5L5 3l2.5 2.5M11 3v10M8.5 10.5L11 13l2.5-2.5" />
               </svg>
             </span>
-            <span>备份 / 导入</span>
+            <span data-i18n="common.backupImport">备份 / 导入</span>
           </button>
-          <button id="clear-data" type="button" title="Clear terminal data" aria-label="Clear terminal data" disabled>
+          <button id="clear-data" type="button" title="Clear terminal data" aria-label="Clear terminal data" data-i18n-title="common.clearTerminalData" data-i18n-aria-label="common.clearTerminalData" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5" />
               </svg>
             </span>
-            <span>清除数据</span>
+            <span data-i18n="common.clearData">清除数据</span>
           </button>
         </div>
       </dialog>
-      <dialog id="backup-op" aria-label="Backup and import">
+      <dialog id="backup-op" aria-label="Backup and import" data-i18n-aria-label="common.backupImport">
         <header class="dialog-head">
-          <h3>备份 / 导入</h3>
-          <button class="dialog-close" type="button" title="Close" aria-label="Close">×</button>
+          <h3 data-i18n="common.backupImport">备份 / 导入</h3>
+          <button class="dialog-close" type="button" title="Close" aria-label="Close" data-i18n-title="common.close" data-i18n-aria-label="common.close">×</button>
         </header>
         <div class="settings-list">
-          <button id="backup-btn" type="button" title="Backup" aria-label="Backup" disabled>
+          <button id="backup-btn" type="button" title="Backup" aria-label="Backup" data-i18n-title="common.backup" data-i18n-aria-label="common.backup" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M8 2.5v7M5 6.5l3 3 3-3M2.5 11.5v2h11v-2" />
               </svg>
             </span>
-            <span>备份</span>
+            <span data-i18n="common.backup">备份</span>
           </button>
-          <button id="import-btn" type="button" title="Import" aria-label="Import" disabled>
+          <button id="import-btn" type="button" title="Import" aria-label="Import" data-i18n-title="common.import" data-i18n-aria-label="common.import" disabled>
             <span class="settings-icon">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M8 9.5v-7M5 5.5l3-3 3 3M2.5 11.5v2h11v-2" />
               </svg>
             </span>
-            <span>导入</span>
+            <span data-i18n="common.import">导入</span>
           </button>
         </div>
         <p id="settings-msg" class="fm-hint"></p>
@@ -243,14 +253,14 @@
       </dialog>
       <div id="boot" aria-live="polite">
         <div class="boot-gauge">
-          <svg class="boot-ring" width="72" height="72" viewBox="0 0 64 64" fill="none" role="img" aria-label="boot progress">
+          <svg class="boot-ring" width="72" height="72" viewBox="0 0 64 64" fill="none" role="img" aria-label="boot progress" data-i18n-aria-label="common.bootProgress">
             <circle class="boot-track" cx="32" cy="32" r="26" fill="none" />
             <circle class="boot-fill" cx="32" cy="32" r="26" fill="none" />
           </svg>
           <span class="boot-pct"></span>
         </div>
-        <div class="boot-text">booting…</div>
-        <pre class="boot-log" aria-label="kernel log"></pre>
+        <div class="boot-text" data-i18n="common.booting">booting…</div>
+        <pre class="boot-log" aria-label="kernel log" data-i18n-aria-label="common.kernelLog"></pre>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

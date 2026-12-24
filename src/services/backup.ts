@@ -1,5 +1,6 @@
 import { gzipBlob } from "unkernel";
 import { BACKUP_FORMAT, BACKUP_VERSION, buildBackupBlob, parseBackup, type BackupHeader } from "../domain/backup";
+import { t } from "../domain/i18n";
 import { importDataDiskToActiveBackend } from "./data-disk";
 import type { KernelSession } from "./kernel";
 
@@ -19,7 +20,7 @@ function collectSettings(): Record<string, string> {
 export async function exportBackup(session: KernelSession): Promise<Blob> {
   await session.sync();
   const disk = await session.exportDataDisk();
-  if (!disk.blocks) throw new Error("没有可备份的终端数据盘");
+  if (!disk.blocks) throw new Error(t("backup.noDisk"));
   const blob = await gzipBlob(disk.parts);
   const header: BackupHeader = { format: BACKUP_FORMAT, version: BACKUP_VERSION, settings: collectSettings() };
   return buildBackupBlob(header, blob);

@@ -1,13 +1,18 @@
+// @ts-expect-error Node tests load TS directly and require explicit extensions
+import { t } from "./i18n.ts";
+
 export const DEFAULT_ROWS = [
   ["ESC", "/", "-", "HOME", "UP", "END", "PGUP"],
   ["TAB", "CTRL", "ALT", "LEFT", "DOWN", "RIGHT", "PGDN"],
 ];
 
-export const DEFAULT_CONFIG = `# webterm 快捷按键配置，格式与 Termux extra-keys 相同
-# 键名可用 ESC TAB ENTER BACKSPACE HOME END PGUP PGDN UP DOWN LEFT RIGHT CTRL ALT，其余单个字符按字面输入
+export function defaultConfigText(): string {
+  return `${t("keys.configComment1")}
+${t("keys.configComment2")}
 extra-keys = [['ESC','/','-','HOME','UP','END','PGUP'],
               ['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]
 `;
+}
 
 const NAMED_KEYS: Record<string, string> = {
   ESC: "\x1b",
@@ -146,6 +151,6 @@ export function parseConfig(text: string): { ok: true; rows: string[][] } | { ok
   }
   if (value === null) return { ok: true, rows: DEFAULT_ROWS };
   const rows = parseExtraKeys(value);
-  if (!rows) return { ok: false, error: "extra-keys 格式无效：需为按键行组成的数组，且只能包含有效键名或单个字符" };
+  if (!rows) return { ok: false, error: t("keys.invalidConfig") };
   return { ok: true, rows };
 }

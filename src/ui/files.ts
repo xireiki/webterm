@@ -1,10 +1,12 @@
 import { ACL_DEFAULT_XATTR, ACL_XATTR, decodeAcl } from "../domain/acl";
 import { errorText, formatSize } from "../domain/format";
+import { getLocale, t, type MessageKey } from "../domain/i18n";
 import { joinPath, parentPath, validName } from "../domain/paths";
 import { DiskService, type Entry } from "../services/disk";
 import type { KernelSession } from "../services/kernel";
 import { bindDialog } from "./dialog";
 import { openDialogForm, switchField, textAreaField, textField } from "./form";
+import { onLocaleChange } from "./i18n";
 
 const MAX_TEXT = 512 * 1024;
 const MAX_IMAGE = 10 * 1024 * 1024;
@@ -14,19 +16,19 @@ function isImage(name: string): boolean {
   const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
   return IMAGE_EXTENSIONS.has(ext);
 }
-const ATTR_FLAGS: [string, string][] = [
-  ["A", "不更新访问时间"],
-  ["a", "仅追加"],
-  ["C", "不写时复制"],
-  ["c", "压缩"],
-  ["D", "同步目录更新"],
-  ["d", "不备份"],
-  ["i", "不可修改"],
-  ["j", "先写日志"],
-  ["S", "同步更新"],
-  ["s", "安全删除"],
-  ["t", "不尾合并"],
-  ["T", "目录层级顶层"],
+const ATTR_FLAGS: [string, MessageKey][] = [
+  ["A", "attr.A"],
+  ["a", "attr.a"],
+  ["C", "attr.C"],
+  ["c", "attr.c"],
+  ["D", "attr.D"],
+  ["d", "attr.d"],
+  ["i", "attr.i"],
+  ["j", "attr.j"],
+  ["S", "attr.S"],
+  ["s", "attr.s"],
+  ["t", "attr.t"],
+  ["T", "attr.T"],
 ];
 
 const dialog = document.querySelector<HTMLDialogElement>("#file-manager")!;
@@ -58,7 +60,7 @@ let editing = false;
 let lastClick = { path: "", time: 0 };
 
 function svc(): DiskService {
-  if (!disk) throw new Error("kernel not running");
+  if (!disk) throw new Error(t("kernel.notRunning"));
   return disk;
 }
 
@@ -110,7 +112,7 @@ function renderRows(): void {
     const td = document.createElement("td");
     td.colSpan = 5;
     td.className = "fm-empty";
-    td.textContent = "空目录";
+    td.textContent = t("fileManager.emptyDir");
     tr.append(td);
     rowsEl.append(tr);
     return;
@@ -130,7 +132,9 @@ function renderRows(): void {
     const ownerTd = document.createElement("td");
     ownerTd.textContent = `${entry.owner}:${entry.group}`;
     const timeTd = document.createElement("td");
-    timeTd.textContent = entry.mtime ? new Date(entry.mtime * 1000).toLocaleString() : "-";
+    timeTd.textContent = entry.mtime
+      ? new Date(entry.mtime * 1000).toLocaleString(getLocale() === "zh" ? "zh-CN" : "en-US")
+      : "-";
     tr.append(nameTd, sizeTd, permTd, ownerTd, timeTd);
     tr.addEventListener("click", () => {
       const now = Date.now();
@@ -161,12 +165,12 @@ function showPreview(entry: Entry | null): void {
   editorActions.hidden = true;
   previewBody.hidden = false;
   if (!entry) {
-    previewTitle.textContent = "预览";
-    previewBody.textContent = "选择一个文件预览";
+    previewTitle.textContent = t("fileManager.preview");
+    previewBody.textContent = t("fileManager.previewPrompt");
     return;
   }
   previewTitle.textContent = entry.name;
-  previewBody.textContent = entry.type === "dir" ? "目录，双击或点击“打开”进入" : "加载中…";
+  previewBody.textContent = entry.type === "dir" ? t("fileManager.dirHint") : t("fileManager.loading");
 }
 
 async function loadPreview(entry: Entry): Promise<void> {
@@ -174,7 +178,7 @@ async function loadPreview(entry: Entry): Promise<void> {
   if (entry.type === "dir") return;
   if (isImage(entry.name)) {
     if (entry.size > MAX_IMAGE) {
-      previewBody.textContent = `文件过大（${formatSize(entry.size)}），无法预览。`;
+      previewBody.textContent = t("fileManager.tooLargePreview", { size: formatSize(entry.size) });
       return;
     }
     try {
@@ -189,26 +193,26 @@ async function loadPreview(entry: Entry): Promise<void> {
       previewBody.replaceChildren(img);
     } catch (err) {
       if (token !== previewToken) return;
-      previewBody.textContent = `无法读取：${errorText(err)}`;
+      previewBody.textContent = t("fileManager.readFailed", { error: errorText(err) });
     }
     return;
   }
   if (entry.size > MAX_TEXT) {
-    previewBody.textContent = `文件过大（${formatSize(entry.size)}），无法预览或编辑。`;
+    previewBody.textContent = t("fileManager.tooLargePreviewEdit", { size: formatSize(entry.size) });
     return;
   }
   try {
     const bytes = await svc().readBuffer(entry.path, MAX_TEXT + 1024);
     if (token !== previewToken) return;
     if (bytes.includes(0)) {
-      previewBody.textContent = "二进制文件，无法预览。";
+      previewBody.textContent = t("fileManager.binaryPreview");
       return;
     }
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     previewBody.textContent = text;
   } catch (err) {
     if (token !== previewToken) return;
-    previewBody.textContent = `无法读取：${errorText(err)}`;
+    previewBody.textContent = t("fileManager.readFailed", { error: errorText(err) });
   }
 }
 
@@ -265,30 +269,30 @@ async function download(entry: Entry): Promise<void> {
 async function startEdit(entry: Entry): Promise<void> {
   if (entry.type === "dir") return;
   if (isImage(entry.name)) {
-    setMsg("图片文件，无法编辑。", true);
+    setMsg(t("fileManager.imageNoEdit"), true);
     return;
   }
   if (entry.size > MAX_TEXT) {
-    setMsg("文件过大，无法编辑。", true);
+    setMsg(t("fileManager.tooLargeEdit"), true);
     return;
   }
   try {
     const bytes = await svc().readBuffer(entry.path, MAX_TEXT + 1024);
     if (bytes.includes(0)) {
-      setMsg("二进制文件，无法编辑。", true);
+      setMsg(t("fileManager.binaryNoEdit"), true);
       return;
     }
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     editing = true;
     previewToken++;
-    previewTitle.textContent = `编辑 ${entry.name}`;
+    previewTitle.textContent = t("fileManager.editing", { name: entry.name });
     previewBody.hidden = true;
     editorEl.hidden = false;
     editorEl.value = text;
     editorActions.hidden = false;
     editorEl.focus();
   } catch (err) {
-    setMsg(`无法读取：${errorText(err)}`, true);
+    setMsg(t("fileManager.readFailed", { error: errorText(err) }), true);
   }
 }
 
@@ -297,7 +301,7 @@ async function saveEdit(): Promise<void> {
   saveBtn.disabled = true;
   try {
     await svc().writeFile(selected.path, new TextEncoder().encode(editorEl.value));
-    setMsg("已保存");
+    setMsg(t("fileManager.saved"));
     await refresh();
     if (selected) {
       showPreview(selected);
@@ -321,12 +325,12 @@ async function openAclForm(entry: Entry): Promise<void> {
   body.append(access.wrap);
   let def: { wrap: HTMLElement; input: HTMLTextAreaElement } | null = null;
   if (entry.type === "dir") {
-    def = textAreaField("Default ACL（留空表示移除）", decodeAcl(defaultBytes).join("\n"), "user::rwx\ngroup::r-x\nother::r--");
+    def = textAreaField(t("fileManager.aclDefault"), decodeAcl(defaultBytes).join("\n"), "user::rwx\ngroup::r-x\nother::r--");
     body.append(def.wrap);
   }
-  openDialogForm(opDialog, `ACL · ${entry.name}`, body, "应用", async () => {
+  openDialogForm(opDialog, t("fileManager.aclTitle", { name: entry.name }), body, t("common.apply"), async () => {
     const accessVal = await svc().encodeAcl(access.input.value);
-    if (!accessVal) throw new Error("Access ACL 不能为空");
+    if (!accessVal) throw new Error(t("fileManager.aclEmpty"));
     if (def) {
       const defaultVal = await svc().encodeAcl(def.input.value);
       await svc().setXattr(entry.path, ACL_XATTR, accessVal);
@@ -334,9 +338,9 @@ async function openAclForm(entry: Entry): Promise<void> {
     } else {
       await svc().setXattr(entry.path, ACL_XATTR, accessVal);
     }
-    setMsg("已更新 ACL");
+    setMsg(t("fileManager.aclUpdated"));
     await refresh();
-  }, "每行格式：user::rwx、user:1000:r-x、group::r-x、group:1000:r-x、mask::rwx、other::r-x");
+  }, t("fileManager.aclHint"));
 }
 
 async function openAttrsForm(entry: Entry): Promise<void> {
@@ -348,12 +352,12 @@ async function openAttrsForm(entry: Entry): Promise<void> {
   grid.className = "fm-attr-grid";
   const boxes = new Map<string, HTMLInputElement>();
   for (const [flag, desc] of ATTR_FLAGS) {
-    const field = switchField(`${flag} — ${desc}`, active.has(flag));
+    const field = switchField(`${flag} — ${t(desc)}`, active.has(flag));
     boxes.set(flag, field.input);
     grid.append(field.wrap);
   }
   body.append(grid);
-  openDialogForm(opDialog, `文件属性 · ${entry.name}`, body, "应用", async () => {
+  openDialogForm(opDialog, t("fileManager.attrsTitle", { name: entry.name }), body, t("common.apply"), async () => {
     const add: string[] = [];
     const del: string[] = [];
     for (const [flag, cb] of boxes) {
@@ -361,7 +365,7 @@ async function openAttrsForm(entry: Entry): Promise<void> {
       if (!cb.checked && active.has(flag)) del.push(flag);
     }
     await svc().setAttrs(entry.path, add, del);
-    setMsg("已更新文件属性");
+    setMsg(t("fileManager.attrsUpdated"));
     await refresh();
   });
 }
@@ -369,6 +373,12 @@ async function openAttrsForm(entry: Entry): Promise<void> {
 export function initFiles(): void {
   bindDialog(dialog);
   bindDialog(opDialog);
+  onLocaleChange(() => {
+    renderRows();
+    if (editing && selected) previewTitle.textContent = t("fileManager.editing", { name: selected.name });
+    else if (!selected) showPreview(null);
+    else if (selected.type === "dir") showPreview(selected);
+  });
   dialog.addEventListener("close", () => {
     selected = null;
     previewToken++;
@@ -379,16 +389,16 @@ export function initFiles(): void {
   upBtn.addEventListener("click", () => void navigate(parentPath(currentPath)));
   refreshBtn.addEventListener("click", () => void refresh());
   newDirBtn.addEventListener("click", () => {
-    const { wrap, input } = textField("文件夹名称", "", "text", "new-folder");
+    const { wrap, input } = textField(t("fileManager.folderName"), "", "text", "new-folder");
     const body = document.createElement("div");
     body.className = "fm-form-fields";
     body.append(wrap);
-    openDialogForm(opDialog, "新建文件夹", body, "创建", async () => {
+    openDialogForm(opDialog, t("fileManager.newFolderTitle"), body, t("fileManager.create"), async () => {
       const name = input.value.trim();
-      if (!validName(name)) throw new Error("名称不能包含 /，也不能为空、. 或 ..");
+      if (!validName(name)) throw new Error(t("fileManager.invalidName"));
       const target = joinPath(currentPath, name);
       await svc().mkdir(target, currentPath);
-      setMsg(`已创建 ${name}`);
+      setMsg(t("fileManager.created", { name }));
       await refresh();
     });
     input.focus();
@@ -406,7 +416,7 @@ export function initFiles(): void {
         for (const file of files) {
           const target = joinPath(dir, file.name);
           const existed = existing.has(file.name);
-          if (existed && !confirm(`${file.name} 已存在，覆盖？`)) {
+          if (existed && !confirm(t("fileManager.uploadOverwrite", { name: file.name }))) {
             skipped++;
             continue;
           }
@@ -414,7 +424,11 @@ export function initFiles(): void {
           if (!existed) await svc().chownLikeParent(target, dir);
           uploaded++;
         }
-        setMsg(skipped ? `已上传 ${uploaded} 个文件，跳过 ${skipped} 个` : `已上传 ${uploaded} 个文件`);
+        setMsg(
+          skipped
+            ? t("fileManager.uploadDoneSkipped", { uploaded, skipped })
+            : t("fileManager.uploadDone", { uploaded }),
+        );
         await refresh();
       } catch (err) {
         setMsg(errorText(err), true);
@@ -432,58 +446,58 @@ export function initFiles(): void {
         else if (op === "edit") await startEdit(entry);
         else if (op === "download") await download(entry);
         else if (op === "delete") {
-          if (entry.path === "/") throw new Error("不能删除根目录");
-          if (!confirm(`删除 ${entry.name}？此操作不可恢复。`)) return;
+          if (entry.path === "/") throw new Error(t("fileManager.cannotDeleteRoot"));
+          if (!confirm(t("fileManager.deleteConfirm", { name: entry.name }))) return;
           await svc().remove(entry.path);
           selected = null;
           previewToken++;
           showPreview(null);
-          setMsg(`已删除 ${entry.name}`);
+          setMsg(t("fileManager.deleted", { name: entry.name }));
           await refresh();
         } else if (op === "rename") {
-          const { wrap, input } = textField("新名称", entry.name);
+          const { wrap, input } = textField(t("fileManager.newName"), entry.name);
           const body = document.createElement("div");
           body.className = "fm-form-fields";
           body.append(wrap);
-          openDialogForm(opDialog, `重命名 · ${entry.name}`, body, "重命名", async () => {
+          openDialogForm(opDialog, t("fileManager.renameTitle", { name: entry.name }), body, t("fileManager.rename"), async () => {
             const name = input.value.trim();
-            if (!validName(name)) throw new Error("名称不能包含 /，也不能为空、. 或 ..");
+            if (!validName(name)) throw new Error(t("fileManager.invalidName"));
             if (name === entry.name) return;
             const target = joinPath(currentPath, name);
-            if (entries.some((e) => e.name === name) && !confirm(`${name} 已存在，覆盖？`)) return;
+            if (entries.some((e) => e.name === name) && !confirm(t("fileManager.renameOverwrite", { name }))) return;
             await svc().rename(entry.path, target);
-            setMsg(`已重命名为 ${name}`);
+            setMsg(t("fileManager.renamed", { name }));
             await refresh();
           });
           input.select();
           input.focus();
         } else if (op === "chmod") {
-          const { wrap, input } = textField("权限（八进制，例如 755）", entry.mode);
+          const { wrap, input } = textField(t("fileManager.chmodLabel"), entry.mode);
           const body = document.createElement("div");
           body.className = "fm-form-fields";
           body.append(wrap);
-          openDialogForm(opDialog, `权限 · ${entry.name}`, body, "应用", async () => {
+          openDialogForm(opDialog, t("fileManager.chmodTitle", { name: entry.name }), body, t("common.apply"), async () => {
             const mode = input.value.trim();
-            if (!/^[0-7]{3,4}$/.test(mode)) throw new Error("请输入 3~4 位八进制权限");
+            if (!/^[0-7]{3,4}$/.test(mode)) throw new Error(t("fileManager.chmodInvalid"));
             await svc().chmod(mode, entry.path);
-            setMsg("已更新权限");
+            setMsg(t("fileManager.chmodUpdated"));
             await refresh();
           });
           input.focus();
         } else if (op === "chown") {
-          const u = textField("所有者", entry.owner);
-          const g = textField("所属组", entry.group);
+          const u = textField(t("fileManager.chownOwner"), entry.owner);
+          const g = textField(t("fileManager.chownGroup"), entry.group);
           const body = document.createElement("div");
           body.className = "fm-form-fields";
           body.append(u.wrap, g.wrap);
-          openDialogForm(opDialog, `所有者 · ${entry.name}`, body, "应用", async () => {
+          openDialogForm(opDialog, t("fileManager.chownTitle", { name: entry.name }), body, t("common.apply"), async () => {
             const user = u.input.value.trim();
             const group = g.input.value.trim();
             if (!user || /[\s:]/.test(user) || /[\s:]/.test(group) || user.startsWith("-")) {
-              throw new Error("无效的用户或组");
+              throw new Error(t("fileManager.chownInvalid"));
             }
             await svc().chown(group ? `${user}:${group}` : user, entry.path);
-            setMsg("已更新所有者");
+            setMsg(t("fileManager.chownUpdated"));
             await refresh();
           });
           u.input.focus();

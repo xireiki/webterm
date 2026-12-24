@@ -1,4 +1,5 @@
 import { errorText } from "../domain/format";
+import { t } from "../domain/i18n";
 import { bindDialog, createDialogHeader } from "./dialog";
 import { closeDialog } from "./motion";
 
@@ -201,7 +202,7 @@ export function openDialogForm(
   actions.className = "fm-form-actions";
   const cancel = document.createElement("button");
   cancel.type = "button";
-  cancel.textContent = "取消";
+  cancel.textContent = t("common.cancel");
   cancel.addEventListener("click", () => closeDialog(dialog));
   const submit = document.createElement("button");
   submit.type = "submit";

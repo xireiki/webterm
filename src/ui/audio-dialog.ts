@@ -1,4 +1,5 @@
 import type { AudioSettings } from "../domain/audio";
+import { t } from "../domain/i18n";
 import type { AudioOutState } from "../services/kernel";
 import { saveAudioSettings } from "../services/audio";
 import { bindDialog, createDialogHeader } from "./dialog";
@@ -11,12 +12,12 @@ export interface AudioDialogOptions {
 }
 
 function stateLabel(state: AudioOutState, muted: boolean): string {
-  if (state === "unavailable") return "此浏览器不支持音频";
-  if (state === "closed") return "音频已关闭";
-  if (muted) return "已静音（播放时不会有声音）";
-  if (state === "waiting") return "有声音待播放，点击页面或顶栏音频按钮后开始";
-  if (state === "running") return "正在播放";
-  return "音频就绪，等待 guest 播放声音";
+  if (state === "unavailable") return t("audio.unavailable");
+  if (state === "closed") return t("audio.closed");
+  if (muted) return t("audio.mutedState");
+  if (state === "waiting") return t("audio.waiting");
+  if (state === "running") return t("audio.running");
+  return t("audio.ready");
 }
 
 function muteButton(): HTMLButtonElement {
@@ -39,13 +40,13 @@ export function openAudioDialog(options: AudioDialogOptions): void {
   body.className = "fm-form-fields";
 
   const volume = Math.round(current.volume * 100);
-  const field = sliderField("音量", { min: 0, max: 100, value: volume, output: `${volume}%` });
+  const field = sliderField(t("audio.volume"), { min: 0, max: 100, value: volume, output: `${volume}%` });
   field.input.setAttribute("aria-valuetext", `${volume}%`);
   const muteBtn = muteButton();
   field.row.prepend(muteBtn);
 
   const syncMute = (): void => {
-    const label = current.muted ? "取消静音" : "静音";
+    const label = current.muted ? t("audio.unmute") : t("audio.mute");
     muteBtn.title = label;
     muteBtn.setAttribute("aria-label", label);
     muteBtn.setAttribute("aria-pressed", String(current.muted));
@@ -81,7 +82,7 @@ export function openAudioDialog(options: AudioDialogOptions): void {
   });
 
   body.append(field.wrap, status);
-  form.append(createDialogHeader("音频设置", "修改立即生效并保存到当前浏览器。"), body);
+  form.append(createDialogHeader(t("common.audioSettings"), t("audio.hint")), body);
   dialog.replaceChildren(form);
   bindDialog(dialog);
   dialog.showModal();

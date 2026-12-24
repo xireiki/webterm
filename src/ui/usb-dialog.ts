@@ -1,5 +1,6 @@
 import { usbDeviceLabel, webUsb, webUsbBackend, webUsbBlocker, type UsbPortState } from "unkernel";
 import { errorText } from "../domain/format";
+import { t } from "../domain/i18n";
 import type { KernelSession } from "../services/kernel";
 import { bindDialog, createDialogHeader } from "./dialog";
 
@@ -9,13 +10,13 @@ function portLabel(state: UsbPortState): string {
   if (info?.vendorId !== undefined) {
     return usbDeviceLabel({ vendorId: info.vendorId, productId: info.productId ?? 0, productName: info.productName });
   }
-  return `端口 ${state.slot + 1}`;
+  return t("usb.port", { port: state.slot + 1 });
 }
 
 function portStatus(state: UsbPortState): string {
-  if (state.phase === "opening") return "正在打开…";
-  if (state.error) return `错误: ${state.error}`;
-  return state.phase === "connected" ? "已连接" : "未连接";
+  if (state.phase === "opening") return t("usb.opening");
+  if (state.error) return t("usb.error", { error: state.error });
+  return state.phase === "connected" ? t("usb.connected") : t("usb.disconnected");
 }
 
 export function openUsbDialog(session: KernelSession): void {
@@ -40,15 +41,12 @@ export function openUsbDialog(session: KernelSession): void {
   const connect = document.createElement("button");
   connect.type = "button";
   connect.className = "primary";
-  connect.textContent = "连接 USB 设备";
+  connect.textContent = t("usb.connect");
   connect.disabled = !!blocker || !usb;
   actions.append(connect);
 
   form.append(
-    createDialogHeader(
-      "USB 设备",
-      "通过 WebUSB 将设备连接到 guest。需要 Chromium 系浏览器；HID、存储、音视频等受保护接口类不会透传，guest 内可用 lsusb、adb、/dev/ttyUSB0 等访问。",
-    ),
+    createDialogHeader(t("usb.title"), t("usb.hint")),
     body,
     actions,
   );
@@ -64,7 +62,7 @@ export function openUsbDialog(session: KernelSession): void {
     if (!states.length) {
       const empty = document.createElement("p");
       empty.className = "fm-hint";
-      empty.textContent = "尚未连接 USB 设备";
+      empty.textContent = t("usb.empty");
       list.append(empty);
       return;
     }
@@ -81,7 +79,7 @@ export function openUsbDialog(session: KernelSession): void {
       text.append(name, status);
       const detach = document.createElement("button");
       detach.type = "button";
-      detach.textContent = "断开";
+      detach.textContent = t("usb.detach");
       detach.disabled = !usb;
       detach.addEventListener("click", () => {
         if (!usb) return;
@@ -93,17 +91,17 @@ export function openUsbDialog(session: KernelSession): void {
     }
   };
 
-  if (blocker) setMessage(`当前浏览器不支持 USB: ${blocker}`, true);
-  else if (!usb) setMessage("内核未启用 USB 控制器", true);
+  if (blocker) setMessage(t("usb.unsupported", { blocker }), true);
+  else if (!usb) setMessage(t("usb.noController"), true);
 
   connect.addEventListener("click", () => {
     const api = webUsb();
     if (!api) {
-      setMessage(blocker ?? "当前浏览器不支持 WebUSB", true);
+      setMessage(blocker ?? t("usb.webusbUnsupported"), true);
       return;
     }
     if (!usb) {
-      setMessage("内核未启用 USB 控制器", true);
+      setMessage(t("usb.noController"), true);
       return;
     }
     setMessage("");
@@ -112,7 +110,7 @@ export function openUsbDialog(session: KernelSession): void {
       try {
         const device = await api.requestDevice({ filters: [] });
         await usb.attach(webUsbBackend(device));
-        setMessage(`已连接 ${usbDeviceLabel(device)}`);
+        setMessage(t("usb.attached", { device: usbDeviceLabel(device) }));
       } catch (err) {
         if ((err as Error | undefined)?.name !== "NotFoundError") setMessage(errorText(err), true);
       } finally {

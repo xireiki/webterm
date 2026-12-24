@@ -1,4 +1,5 @@
 import type { DeviceSettings } from "../domain/devices";
+import { t, type MessageKey } from "../domain/i18n";
 import type { AudioInState, CameraState } from "../services/kernel";
 import { bindDialog, createDialogHeader } from "./dialog";
 import { closeDialog } from "./motion";
@@ -18,52 +19,52 @@ export interface DevicesDialogOptions {
   subscribe: (listener: () => void) => () => void;
 }
 
-const LABELS: readonly [keyof DeviceSettings, string][] = [
-  ["display", "显示"],
-  ["gl", "WebGL"],
-  ["vk", "Vulkan"],
-  ["sound", "声音"],
-  ["microphone", "麦克风"],
-  ["camera", "摄像头"],
+const LABEL_KEYS: readonly [keyof DeviceSettings, MessageKey][] = [
+  ["display", "devices.display"],
+  ["gl", "devices.gl"],
+  ["vk", "devices.vk"],
+  ["sound", "devices.sound"],
+  ["microphone", "devices.microphone"],
+  ["camera", "devices.camera"],
 ];
 
 function microphoneLabel(state: AudioInState | undefined): string {
   switch (state) {
     case "asking":
-      return "等待授权";
+      return t("devices.mic.asking");
     case "waiting":
-      return "已授权，点击页面后开始录音";
+      return t("devices.mic.waiting");
     case "running":
-      return "正在录音";
+      return t("devices.mic.running");
     case "denied":
-      return "授权被拒绝，可在浏览器设置中允许后重试";
+      return t("devices.mic.denied");
     case "unavailable":
-      return "不可用（浏览器不支持或无麦克风）";
+      return t("devices.mic.unavailable");
     case "closed":
-      return "已关闭";
+      return t("devices.closed");
     case "idle":
-      return "未使用";
+      return t("devices.idle");
     default:
-      return "未启用";
+      return t("devices.disabled");
   }
 }
 
 function cameraLabel(state: CameraState | undefined): string {
   switch (state) {
     case "asking":
-      return "等待授权";
+      return t("devices.mic.asking");
     case "running":
-      return "正在取流";
+      return t("devices.cam.running");
     case "denied":
-      return "授权被拒绝，可在浏览器设置中允许后重试";
+      return t("devices.mic.denied");
     case "unavailable":
-      return "不可用（浏览器不支持或无摄像头）";
+      return t("devices.cam.unavailable");
     case "closed":
-      return "已关闭";
+      return t("devices.closed");
     case "idle":
-      return "未使用";
+      return t("devices.idle");
     default:
-      return "未启用";
+      return t("devices.disabled");
   }
 }
 
@@ -72,16 +73,13 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   if (dialog.open) return;
 
   const current: DeviceSettings = { ...options.settings };
-  const headers = createDialogHeader(
-    "设备",
-    "缺少的浏览器权限会在 guest 首次使用设备时请求。修改立即保存，重启内核后生效。",
-  );
+  const headers = createDialogHeader(t("devices.title"), t("devices.hint"));
   const body = document.createElement("div");
   body.className = "fm-form-fields";
 
   const inputs = new Map<keyof DeviceSettings, HTMLInputElement>();
-  for (const [key, label] of LABELS) {
-    const field = switchField(label, current[key]);
+  for (const [key, labelKey] of LABEL_KEYS) {
+    const field = switchField(t(labelKey), current[key]);
     field.input.addEventListener("change", () => {
       current[key] = field.input.checked;
       options.onSave({ ...current });
@@ -98,7 +96,7 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   const micText = document.createElement("span");
   const micRetry = document.createElement("button");
   micRetry.type = "button";
-  micRetry.textContent = "重试授权";
+  micRetry.textContent = t("devices.retry");
   micRetry.addEventListener("click", () => options.onRetryMicrophone());
   micRow.append(micText, micRetry);
 
@@ -107,7 +105,7 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   const camText = document.createElement("span");
   const camRetry = document.createElement("button");
   camRetry.type = "button";
-  camRetry.textContent = "重试授权";
+  camRetry.textContent = t("devices.retry");
   camRetry.addEventListener("click", () => options.onRetryCamera());
   camRow.append(camText, camRetry);
 
@@ -118,8 +116,8 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
     const states = options.states();
     const micState = states.microphone;
     const camState = states.camera;
-    micText.textContent = `麦克风：${microphoneLabel(micState)}`;
-    camText.textContent = `摄像头：${cameraLabel(camState)}`;
+    micText.textContent = t("devices.micStatus", { state: microphoneLabel(micState) });
+    camText.textContent = t("devices.camStatus", { state: cameraLabel(camState) });
     micRetry.hidden = micState !== "denied" && micState !== "unavailable";
     camRetry.hidden = camState !== "denied" && camState !== "unavailable";
     micText.title = micState ?? "";
@@ -145,12 +143,12 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   actions.className = "fm-form-actions";
   const cancel = document.createElement("button");
   cancel.type = "button";
-  cancel.textContent = "关闭";
+  cancel.textContent = t("common.close");
   cancel.addEventListener("click", () => closeDialog(dialog));
   const save = document.createElement("button");
   save.type = "button";
   save.className = "primary";
-  save.textContent = "重启内核";
+  save.textContent = t("devices.restart");
   save.addEventListener("click", () => {
     for (const [key, input] of inputs) current[key] = input.checked;
     options.onSave({ ...current });

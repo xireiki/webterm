@@ -1,5 +1,7 @@
 import { animate, stagger } from "animejs";
+import { t } from "../domain/i18n";
 import type { BootProgress } from "../services/kernel";
+import { onLocaleChange } from "./i18n";
 import { prefersReducedMotion } from "./motion";
 
 const RING_LEN = 2 * Math.PI * 26;
@@ -18,15 +20,18 @@ export class BootScreen {
   constructor(onRetry: () => void) {
     this.retry.type = "button";
     this.retry.className = "boot-retry";
-    this.retry.textContent = "重试";
+    this.retry.textContent = t("common.retry");
     this.retry.hidden = true;
+    onLocaleChange(() => {
+      this.retry.textContent = t("common.retry");
+    });
     this.retry.addEventListener("click", () => {
       this.retry.hidden = true;
       this.el.classList.remove("error");
       this.logStopped = false;
       this.logLines = [];
       this.logEl.textContent = "";
-      this.set(0, "booting…");
+      this.set(0, t("common.booting"));
       onRetry();
     });
     this.el.append(this.retry);
@@ -56,30 +61,30 @@ export class BootScreen {
   describe(p: BootProgress): void {
     switch (p.stage) {
       case "worker":
-        this.set(0, "starting worker…");
+        this.set(0, t("boot.worker"));
         break;
       case "download":
         if (p.total) {
           const ratio = p.loaded / p.total;
-          this.set(ratio * 55, `downloading kernel ${Math.round(ratio * 100)}%`);
+          this.set(ratio * 55, t("boot.downloading", { percent: Math.round(ratio * 100) }));
         } else {
-          this.set(null, `downloading kernel ${p.loaded} B`);
+          this.set(null, t("boot.downloadingBytes", { bytes: p.loaded }));
         }
         break;
       case "compile":
-        this.set(60, "compiling kernel…");
+        this.set(60, t("boot.compiling"));
         break;
       case "compiled":
-        this.set(65, "starting kernel…");
+        this.set(65, t("boot.starting"));
         break;
       case "memory":
-        this.set(75, "allocating memory…");
+        this.set(75, t("boot.allocating"));
         break;
       case "instantiate":
-        this.set(90, "instantiating kernel…");
+        this.set(90, t("boot.instantiating"));
         break;
       case "start":
-        this.set(97, "booting alpine…");
+        this.set(97, t("boot.bootingAlpine"));
         break;
       default:
         break;
@@ -88,7 +93,7 @@ export class BootScreen {
 
   done(): void {
     this.logStopped = true;
-    this.set(100, "alpine ready");
+    this.set(100, t("boot.ready"));
     this.el.classList.add("done");
     const finish = (): void => {
       this.el.style.opacity = "";

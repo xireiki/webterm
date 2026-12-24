@@ -1,3 +1,6 @@
+// @ts-expect-error Node tests load TS directly and require explicit extensions
+import { t } from "./i18n.ts";
+
 export const BACKUP_MAGIC = "WEBTERM_BACKUP_V1\n";
 export const BACKUP_FORMAT = "webterm-backup";
 export const BACKUP_VERSION = 1;
@@ -27,36 +30,38 @@ export function buildBackupBlob(header: BackupHeader, disk: Blob): Blob {
 }
 
 function invalid(reason: string): Error {
-  return new Error(`无效的备份文件：${reason}`);
+  return new Error(t("backup.invalid", { reason }));
 }
 
 export function parseBackup(bytes: Uint8Array): ParsedBackup {
   const magic = encoder.encode(BACKUP_MAGIC);
-  if (bytes.length < magic.length + 4) throw invalid("文件过短");
+  if (bytes.length < magic.length + 4) throw invalid(t("backup.tooShort"));
   for (let i = 0; i < magic.length; i++) {
-    if (bytes[i] !== magic[i]) throw invalid("格式标识不匹配");
+    if (bytes[i] !== magic[i]) throw invalid(t("backup.badMagic"));
   }
   const headerLen = new DataView(bytes.buffer, bytes.byteOffset + magic.length, 4).getUint32(0, true);
   const headerStart = magic.length + 4;
   const diskStart = headerStart + headerLen;
-  if (bytes.length <= diskStart) throw invalid("文件已被截断");
+  if (bytes.length <= diskStart) throw invalid(t("backup.truncated"));
 
   let raw: unknown;
   try {
     raw = JSON.parse(decoder.decode(bytes.subarray(headerStart, diskStart)));
   } catch {
-    throw invalid("头部不是有效的 JSON");
+    throw invalid(t("backup.badJson"));
   }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw invalid("头部格式错误");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw invalid(t("backup.badHeader"));
   const obj = raw as Record<string, unknown>;
-  if (obj.format !== BACKUP_FORMAT) throw invalid("格式标识不匹配");
-  if (obj.version !== BACKUP_VERSION) throw invalid(`不支持的版本：${String(obj.version)}`);
+  if (obj.format !== BACKUP_FORMAT) throw invalid(t("backup.badMagic"));
+  if (obj.version !== BACKUP_VERSION) {
+    throw invalid(t("backup.unsupportedVersion", { version: String(obj.version) }));
+  }
   if (!obj.settings || typeof obj.settings !== "object" || Array.isArray(obj.settings)) {
-    throw invalid("配置数据格式错误");
+    throw invalid(t("backup.badSettings"));
   }
   const settings: Record<string, string> = {};
   for (const [key, value] of Object.entries(obj.settings as Record<string, unknown>)) {
-    if (!key.startsWith("webterm.") || typeof value !== "string") throw invalid("配置数据格式错误");
+    if (!key.startsWith("webterm.") || typeof value !== "string") throw invalid(t("backup.badSettings"));
     settings[key] = value;
   }
   return {

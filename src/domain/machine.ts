@@ -1,3 +1,6 @@
+// @ts-expect-error Node tests load TS directly and require explicit extensions
+import { t } from "./i18n.ts";
+
 export type MachineSwap = "off" | "zram" | "zswap";
 export type MachineMemory = "auto" | number;
 
@@ -80,5 +83,5 @@ export function memorySettingLabel(settings: Pick<MachineSettings, "memoryMiB">,
   if (settings.memoryMiB !== "auto") return formatMemoryMiB(settings.memoryMiB);
   const resolved = normalizeAutoMemoryMiB(autoMiB);
   const label = resolved >= 1024 && resolved % 1024 === 0 ? `${resolved / 1024} GiB` : `${resolved} MiB`;
-  return `自动（${label}）`;
+  return t("machine.autoMemory", { label });
 }

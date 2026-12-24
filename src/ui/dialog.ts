@@ -1,3 +1,4 @@
+import { t } from "../domain/i18n";
 import { animateDialogOpen, closeDialog } from "./motion";
 
 const bound = new WeakSet<HTMLDialogElement>();
@@ -10,8 +11,8 @@ export function createDialogHeader(title: string, hint?: string): HTMLElement {
   const close = document.createElement("button");
   close.type = "button";
   close.className = "dialog-close";
-  close.title = "Close";
-  close.setAttribute("aria-label", "Close");
+  close.title = t("common.close");
+  close.setAttribute("aria-label", t("common.close"));
   close.textContent = "×";
   if (!hint) {
     header.append(h, close);

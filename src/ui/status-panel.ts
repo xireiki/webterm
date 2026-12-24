@@ -1,4 +1,5 @@
 import type { InstanceStats } from "unkernel";
+import { t } from "../domain/i18n";
 import { bindDialog, createDialogHeader } from "./dialog";
 import { cpuLimitLabel } from "./machine-panel";
 
@@ -30,9 +31,9 @@ function formatDuration(ms: number): string {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (h) return `${h} 小时 ${m} 分 ${s} 秒`;
-  if (m) return `${m} 分 ${s} 秒`;
-  return `${s} 秒`;
+  if (h) return t("status.durationHms", { h, m, s });
+  if (m) return t("status.durationMs", { m, s });
+  return t("status.durationS", { s });
 }
 
 function formatBytes(bytes: number): string {
@@ -209,8 +210,8 @@ export function openStatusDialog(options: StatusPanelOptions): void {
     card.bar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
   };
 
-  const cpuCard = createCard("CPU", ICONS.cpu, true);
-  const cpuChartParts = makeChart("最近 60 秒 CPU 活动率");
+  const cpuCard = createCard(t("status.cpu"), ICONS.cpu, true);
+  const cpuChartParts = makeChart(t("status.chart.cpuActivity"));
   const cpuChart = cpuChartParts.chart;
   cpuCard.el.insertBefore(cpuChartParts.el, cpuCard.metrics);
   cpuCard.el.classList.add("has-chart");
@@ -218,61 +219,61 @@ export function openStatusDialog(options: StatusPanelOptions): void {
   coreGrid.className = "status-core-grid";
   coreGrid.hidden = true;
   cpuCard.el.insertBefore(coreGrid, cpuCard.metrics);
-  const cpuUsage = addMetric(cpuCard, "利用率");
-  const cpuCount = addMetric(cpuCard, "逻辑处理器");
-  const cpuSwitch = addMetric(cpuCard, "调度切换");
-  const cpuIdle = addMetric(cpuCard, "空闲等待");
-  const cpuYield = addMetric(cpuCard, "主动让出");
-  const cpuLimit = addMetric(cpuCard, "限制原因");
+  const cpuUsage = addMetric(cpuCard, t("status.metric.usage"));
+  const cpuCount = addMetric(cpuCard, t("status.metric.logicalCpus"));
+  const cpuSwitch = addMetric(cpuCard, t("status.metric.contextSwitches"));
+  const cpuIdle = addMetric(cpuCard, t("status.metric.idleWait"));
+  const cpuYield = addMetric(cpuCard, t("status.metric.yields"));
+  const cpuLimit = addMetric(cpuCard, t("status.metric.limitReason"));
 
-  const jitCard = createCard("JIT", ICONS.jit);
-  const jitChart = createChart(jitCard, "最近 60 秒 JIT 块占用率");
-  const jitCompiled = addMetric(jitCard, "编译速率");
-  const jitTotal = addMetric(jitCard, "累计编译");
-  const jitFailed = addMetric(jitCard, "编译失败");
-  const jitTime = addMetric(jitCard, "编译耗时");
-  const jitBytes = addMetric(jitCard, "代码大小");
-  const jitRetained = addMetric(jitCard, "未回收块");
+  const jitCard = createCard(t("status.jit"), ICONS.jit);
+  const jitChart = createChart(jitCard, t("status.chart.jitUsage"));
+  const jitCompiled = addMetric(jitCard, t("status.metric.compileRate"));
+  const jitTotal = addMetric(jitCard, t("status.metric.compiledTotal"));
+  const jitFailed = addMetric(jitCard, t("status.metric.compileFailed"));
+  const jitTime = addMetric(jitCard, t("status.metric.compileTime"));
+  const jitBytes = addMetric(jitCard, t("status.metric.codeSize"));
+  const jitRetained = addMetric(jitCard, t("status.metric.retainedBlocks"));
 
-  const memoryCard = createCard("内存", ICONS.memory);
-  const memoryChart = createChart(memoryCard, "最近 60 秒内存使用量");
-  const memoryTotal = addMetric(memoryCard, "已使用");
-  const memoryAvailable = addMetric(memoryCard, "可用");
-  const memoryCached = addMetric(memoryCard, "缓存");
-  const memoryFree = addMetric(memoryCard, "空闲");
+  const memoryCard = createCard(t("status.memory"), ICONS.memory);
+  const memoryChart = createChart(memoryCard, t("status.chart.memoryUsage"));
+  const memoryTotal = addMetric(memoryCard, t("status.metric.used"));
+  const memoryAvailable = addMetric(memoryCard, t("status.metric.available"));
+  const memoryCached = addMetric(memoryCard, t("status.metric.cached"));
+  const memoryFree = addMetric(memoryCard, t("status.metric.free"));
 
-  const diskCard = createCard("存储", ICONS.disk);
-  const diskChart = createChart(diskCard, "最近 60 秒存储读写速率", 2);
-  const diskRead = addMetric(diskCard, "读取速率");
-  const diskWrite = addMetric(diskCard, "写入速率");
-  const diskTotalRead = addMetric(diskCard, "累计读取");
-  const diskTotalWrite = addMetric(diskCard, "累计写入");
-  const diskOps = addMetric(diskCard, "操作速率");
+  const diskCard = createCard(t("status.disk"), ICONS.disk);
+  const diskChart = createChart(diskCard, t("status.chart.diskIo"), 2);
+  const diskRead = addMetric(diskCard, t("status.metric.readRate"));
+  const diskWrite = addMetric(diskCard, t("status.metric.writeRate"));
+  const diskTotalRead = addMetric(diskCard, t("status.metric.totalRead"));
+  const diskTotalWrite = addMetric(diskCard, t("status.metric.totalWrite"));
+  const diskOps = addMetric(diskCard, t("status.metric.opRate"));
 
-  const netCard = createCard("网络", ICONS.network);
-  const netChart = createChart(netCard, "最近 60 秒网络收包发包速率", 2);
-  const netRx = addMetric(netCard, "收包速率");
-  const netTx = addMetric(netCard, "发包速率");
-  const netTcp = addMetric(netCard, "TCP 连接");
-  const netUdp = addMetric(netCard, "UDP 流");
-  const netDns = addMetric(netCard, "DNS 查询");
+  const netCard = createCard(t("status.network"), ICONS.network);
+  const netChart = createChart(netCard, t("status.chart.netRate"), 2);
+  const netRx = addMetric(netCard, t("status.metric.rxRate"));
+  const netTx = addMetric(netCard, t("status.metric.txRate"));
+  const netTcp = addMetric(netCard, t("status.metric.tcp"));
+  const netUdp = addMetric(netCard, t("status.metric.udp"));
+  const netDns = addMetric(netCard, t("status.metric.dns"));
 
-  const devicesCard = createCard("外设", ICONS.devices);
-  const devicesChart = createChart(devicesCard, "最近 60 秒外设输入活动");
-  const devDisplay = addMetric(devicesCard, "显示输出");
-  const devInput = addMetric(devicesCard, "输入事件");
-  const devInputRate = addMetric(devicesCard, "输入速率");
-  const devAudio = addMetric(devicesCard, "音频");
-  const devMic = addMetric(devicesCard, "麦克风");
-  const devCamera = addMetric(devicesCard, "摄像头");
-  const devUsb = addMetric(devicesCard, "USB 设备");
-  const devUsbRate = addMetric(devicesCard, "USB 流量");
+  const devicesCard = createCard(t("status.devices"), ICONS.devices);
+  const devicesChart = createChart(devicesCard, t("status.chart.deviceActivity"));
+  const devDisplay = addMetric(devicesCard, t("status.metric.displayOutput"));
+  const devInput = addMetric(devicesCard, t("status.metric.inputEvents"));
+  const devInputRate = addMetric(devicesCard, t("status.metric.inputRate"));
+  const devAudio = addMetric(devicesCard, t("status.metric.audio"));
+  const devMic = addMetric(devicesCard, t("status.metric.microphone"));
+  const devCamera = addMetric(devicesCard, t("status.metric.camera"));
+  const devUsb = addMetric(devicesCard, t("status.metric.usbDevices"));
+  const devUsbRate = addMetric(devicesCard, t("status.metric.usbTraffic"));
 
-  const systemCard = createCard("系统", ICONS.system);
-  const sysState = addMetric(systemCard, "运行状态");
-  const sysUptime = addMetric(systemCard, "运行时间");
-  const sysCmdline = addMetric(systemCard, "内核命令行");
-  const sysCompile = addMetric(systemCard, "下载与编译");
+  const systemCard = createCard(t("status.system"), ICONS.system);
+  const sysState = addMetric(systemCard, t("status.metric.runningState"));
+  const sysUptime = addMetric(systemCard, t("status.metric.uptime"));
+  const sysCmdline = addMetric(systemCard, t("status.metric.cmdline"));
+  const sysCompile = addMetric(systemCard, t("status.metric.downloadCompile"));
 
   let prev: { time: number; stats: InstanceStats } | null = null;
   let memoryUsage: MemoryUsage | null = null;
@@ -298,7 +299,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
       const label = document.createElement("span");
       label.className = "status-core-label";
       label.textContent = `CPU ${i}`;
-      const { el, chart } = makeChart(`CPU ${i} 最近 60 秒利用率`);
+      const { el, chart } = makeChart(t("status.coreChart", { index: i }));
       cell.append(label, el);
       coreGrid.append(cell);
       coreCharts.push(chart);
@@ -349,7 +350,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
 
   const updateMemoryCard = (status: MachineStatus | null): void => {
     if (!status) {
-      memoryCard.badge.textContent = "未运行";
+      memoryCard.badge.textContent = t("status.notRunning");
       memoryCard.value.textContent = "-";
       setBar(memoryCard, 0);
       memoryTotal.textContent = "-";
@@ -361,7 +362,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
     if (memoryUsage) {
       const percent =
         memoryUsage.totalMiB > 0 ? (memoryUsage.usedMiB / memoryUsage.totalMiB) * 100 : 0;
-      memoryCard.badge.textContent = `${Math.round(percent)}% 已使用`;
+      memoryCard.badge.textContent = t("status.percentUsed", { percent: Math.round(percent) });
       memoryCard.value.textContent = `${memoryUsage.usedMiB} MiB`;
       setBar(memoryCard, percent);
       memoryTotal.textContent = `${memoryUsage.usedMiB} MiB / ${memoryUsage.totalMiB} MiB`;
@@ -369,7 +370,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
       memoryCached.textContent = `${memoryUsage.cachedMiB} MiB`;
       memoryFree.textContent = `${memoryUsage.freeMiB} MiB`;
     } else if (memoryAttempted) {
-      memoryCard.badge.textContent = "未知";
+      memoryCard.badge.textContent = t("status.unknown");
       memoryCard.value.textContent = `${status.memoryMiB} MiB`;
       setBar(memoryCard, 0);
       memoryTotal.textContent = "-";
@@ -377,7 +378,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
       memoryCached.textContent = "-";
       memoryFree.textContent = "-";
     } else {
-      memoryCard.badge.textContent = "读取中";
+      memoryCard.badge.textContent = t("status.loading");
       memoryCard.value.textContent = "…";
       setBar(memoryCard, 0);
       memoryTotal.textContent = "-";
@@ -429,7 +430,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
         for (const item of chart.series) item.samples.length = 0;
       }
       for (const card of [cpuCard, memoryCard, diskCard, netCard, jitCard, devicesCard, systemCard]) {
-        card.value.textContent = "未运行";
+        card.value.textContent = t("status.notRunning");
         card.badge.textContent = "-";
         setBar(card, 0);
       }
@@ -454,17 +455,17 @@ export function openStatusDialog(options: StatusPanelOptions): void {
     prev = { time: now, stats };
 
     const cpuDisplayPercent = cpuPercent ?? activity;
-    cpuCard.badge.textContent = `${Math.round(cpuDisplayPercent)}% 利用率`;
+    cpuCard.badge.textContent = t("status.percentCpu", { percent: Math.round(cpuDisplayPercent) });
     cpuCard.value.textContent = stats.cpuLimit
-      ? `${stats.cpus} 核（请求 ${stats.cpuLimit.requested}）`
-      : `${stats.cpus} 核`;
+      ? t("status.cpuCoresRequested", { count: stats.cpus, requested: stats.cpuLimit.requested })
+      : t("status.cpuCores", { count: stats.cpus });
     setBar(cpuCard, cpuDisplayPercent);
     cpuUsage.textContent = `${Math.round(cpuDisplayPercent)}%`;
     cpuCount.textContent = String(stats.cpus);
     cpuSwitch.textContent = formatRate(dSwitches);
     cpuIdle.textContent = formatRate(dIdles);
     cpuYield.textContent = formatRate(dYields);
-    cpuLimit.textContent = stats.cpuLimit ? cpuLimitLabel(stats.cpuLimit.reason) : "无";
+    cpuLimit.textContent = stats.cpuLimit ? cpuLimitLabel(stats.cpuLimit.reason) : t("status.none");
     pushSample(cpuChart.series[0], activity, now);
     if (corePercentages.length && coreCharts.length === corePercentages.length) {
       for (let i = 0; i < coreCharts.length; i++) {
@@ -481,7 +482,10 @@ export function openStatusDialog(options: StatusPanelOptions): void {
     const opsRate = rate(block.reads, old?.block.reads) + rate(block.writes, old?.block.writes);
     const ioTotal = readRate + writeRate;
     diskCard.badge.textContent = formatByteRate(ioTotal);
-    diskCard.value.textContent = `${formatByteRate(readRate)} 读 / ${formatByteRate(writeRate)} 写`;
+    diskCard.value.textContent = t("status.diskValue", {
+      read: formatByteRate(readRate),
+      write: formatByteRate(writeRate),
+    });
     setBar(diskCard, ioTotal > 0 ? (readRate / ioTotal) * 100 : 0);
     diskRead.textContent = formatByteRate(readRate);
     diskWrite.textContent = formatByteRate(writeRate);
@@ -495,7 +499,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
       const rxRate = rate(net.rx, old?.net?.rx);
       const txRate = rate(net.tx, old?.net?.tx);
       netCard.badge.textContent = formatRate(rxRate + txRate);
-      netCard.value.textContent = `${formatRate(rxRate)} 收 / ${formatRate(txRate)} 发`;
+      netCard.value.textContent = t("status.netValue", { rx: formatRate(rxRate), tx: formatRate(txRate) });
       setBar(netCard, rxRate + txRate > 0 ? (rxRate / (rxRate + txRate)) * 100 : 0);
       netRx.textContent = formatRate(rxRate);
       netTx.textContent = formatRate(txRate);
@@ -505,7 +509,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
       pushSample(netChart.series[0], rxRate, now);
       pushSample(netChart.series[1], txRate, now);
     } else {
-      netCard.badge.textContent = "未启用";
+      netCard.badge.textContent = t("status.disabled");
       netCard.value.textContent = "-";
       setBar(netCard, 0);
       netRx.textContent = "-";
@@ -519,15 +523,19 @@ export function openStatusDialog(options: StatusPanelOptions): void {
 
     const jitCapacity = Math.max(jit.maxLive, jit.live);
     const jitPercent = jitCapacity > 0 ? (jit.live / jitCapacity) * 100 : 0;
-    jitCard.badge.textContent = jit.enabled ? (jit.requested ? "运行中" : "待机") : "未启用";
-    jitCard.value.textContent = `${jit.live} / ${jit.maxLive || "-"} 块`;
+    jitCard.badge.textContent = jit.enabled
+      ? jit.requested
+        ? t("status.running")
+        : t("status.idle")
+      : t("status.disabled");
+    jitCard.value.textContent = t("status.jitBlocks", { live: jit.live, max: jit.maxLive || "-" });
     setBar(jitCard, jitPercent);
     jitCompiled.textContent = formatRate(rate(jit.compiled, old?.jit.compiled));
     jitTotal.textContent = String(jit.compiled);
     jitFailed.textContent = String(jit.failed);
     jitTime.textContent = `${jit.compileMs.toFixed(1)} ms`;
     jitBytes.textContent = formatBytes(jit.bytes);
-    jitRetained.textContent = jit.retained < 0 ? "未知" : String(jit.retained);
+    jitRetained.textContent = jit.retained < 0 ? t("status.unknown") : String(jit.retained);
     pushSample(jitChart.series[0], jitPercent, now);
 
     const display = status.displayMode;
@@ -535,20 +543,26 @@ export function openStatusDialog(options: StatusPanelOptions): void {
     const usbRate =
       rate(stats.usb?.bytesIn ?? 0, old?.usb?.bytesIn) +
       rate(stats.usb?.bytesOut ?? 0, old?.usb?.bytesOut);
-    devicesCard.badge.textContent = display ? `${display.width}×${display.height}` : "无显示输出";
-    devicesCard.value.textContent = `输入 ${formatRate(inputRate)}`;
+    devicesCard.badge.textContent = display ? `${display.width}×${display.height}` : t("common.noDisplay");
+    devicesCard.value.textContent = t("status.inputRateValue", { rate: formatRate(inputRate) });
     setBar(devicesCard, 0);
-    devDisplay.textContent = display ? `${display.width}×${display.height}` : "无输出";
-    devInput.textContent = stats.evdev ? `${stats.evdev.delivered} 事件 / 丢失 ${stats.evdev.dropped}` : "未启用";
+    devDisplay.textContent = display ? `${display.width}×${display.height}` : t("status.noOutput");
+    devInput.textContent = stats.evdev
+      ? t("status.evdevValue", { delivered: stats.evdev.delivered, dropped: stats.evdev.dropped })
+      : t("status.disabled");
     devInputRate.textContent = formatRate(inputRate);
-    devAudio.textContent = `${status.audioState}${status.audioMuted ? "（静音）" : ""}${stats.sound ? ` / ${stats.sound.frames} 帧` : ""}`;
-    devMic.textContent = stats.soundIn ? `${stats.soundIn.frames} 帧` : "未启用";
-    devCamera.textContent = stats.camera ? `${stats.camera.frames} 帧` : "未启用";
-    devUsb.textContent = stats.usb ? `${stats.usb.attached} / ${stats.usb.ports} 端口` : "未启用";
+    devAudio.textContent = `${status.audioState}${status.audioMuted ? t("status.mutedSuffix") : ""}${
+      stats.sound ? t("status.framesSuffix", { frames: stats.sound.frames }) : ""
+    }`;
+    devMic.textContent = stats.soundIn ? t("status.frames", { frames: stats.soundIn.frames }) : t("status.disabled");
+    devCamera.textContent = stats.camera ? t("status.frames", { frames: stats.camera.frames }) : t("status.disabled");
+    devUsb.textContent = stats.usb
+      ? t("status.ports", { attached: stats.usb.attached, ports: stats.usb.ports })
+      : t("status.disabled");
     devUsbRate.textContent = formatByteRate(usbRate);
     pushSample(devicesChart.series[0], inputRate, now);
 
-    sysState.textContent = "运行中";
+    sysState.textContent = t("status.running");
     sysUptime.textContent = formatDuration(stats.uptimeMs);
     sysCmdline.textContent = status.cmdline || "-";
     sysCompile.textContent = `${stats.compileMs} ms`;
@@ -562,7 +576,7 @@ export function openStatusDialog(options: StatusPanelOptions): void {
 
   const form = document.createElement("div");
   form.className = "fm-form";
-  form.append(createDialogHeader("机器状态"), body);
+  form.append(createDialogHeader(t("common.machineStatus")), body);
   dialog.replaceChildren(form);
   bindDialog(dialog);
   let timer: number | undefined;

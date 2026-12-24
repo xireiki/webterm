@@ -1,3 +1,6 @@
+// @ts-expect-error Node tests load TS directly and require explicit extensions
+import { t } from "./i18n.ts";
+
 export const ACL_XATTR = "system.posix_acl_access";
 export const ACL_DEFAULT_XATTR = "system.posix_acl_default";
 
@@ -12,7 +15,7 @@ function permText(perm: number): string {
 }
 
 function parsePerm(text: string): number {
-  if (!/^[r-][w-][x-]$/.test(text)) throw new Error(`无效权限 ${text}，应为 rwx 形式`);
+  if (!/^[r-][w-][x-]$/.test(text)) throw new Error(t("acl.invalidPerm", { text }));
   return (text[0] === "r" ? 4 : 0) + (text[1] === "w" ? 2 : 0) + (text[2] === "x" ? 1 : 0);
 }
 
@@ -20,7 +23,7 @@ export function decodeAcl(bytes: Uint8Array | null): string[] {
   if (!bytes || bytes.length < 4) return [];
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = view.getUint32(0, true);
-  if (version !== 2) throw new Error(`不支持的 ACL 版本 ${version}`);
+  if (version !== 2) throw new Error(t("acl.unsupportedVersion", { version }));
   const lines: string[] = [];
   for (let o = 4; o + 8 <= bytes.length; o += 8) {
     const tag = view.getUint16(o, true);
@@ -51,7 +54,7 @@ export async function encodeAcl(
   let hasMask = false;
   for (const line of lines) {
     const m = /^(user|u|group|g|mask|m|other|o):([^:]*):([r-][w-][x-])$/.exec(line);
-    if (!m) throw new Error(`无效 ACL 行：${line}`);
+    if (!m) throw new Error(t("acl.invalidLine", { line }));
     let kind = m[1];
     if (kind === "u") kind = "user";
     if (kind === "g") kind = "group";
@@ -82,7 +85,7 @@ export async function encodeAcl(
   for (const tag of need) {
     if (entries.filter((e) => e.tag === tag).length !== 1) {
       const names: Record<number, string> = { 1: "user::", 4: "group::", 32: "other::" };
-      throw new Error(`ACL 必须且只能包含一条 ${names[tag]} 权限`);
+      throw new Error(t("acl.missingEntry", { name: names[tag] }));
     }
   }
   if (hasNamed && !hasMask) {

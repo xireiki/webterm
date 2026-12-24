@@ -1,6 +1,7 @@
 import { autoMemoryMiB, webCpuBlocker, webUsbBlocker } from "unkernel";
 import type { AudioSettings } from "./domain/audio";
-import { DEFAULT_CONFIG } from "./domain/keys-config";
+import { t } from "./domain/i18n";
+import { defaultConfigText } from "./domain/keys-config";
 import { loadAudioSettings, saveAudioSettings } from "./services/audio";
 import { exportBackup, importBackup } from "./services/backup";
 import { prepareDataDisk } from "./services/data-disk";
@@ -18,6 +19,7 @@ import { closeDialog } from "./ui/motion";
 import { openDevicesDialog } from "./ui/devices-dialog";
 import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
+import { initI18n, openLocaleDialog } from "./ui/i18n";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
 import { initMachinePanel } from "./ui/machine-panel";
 import { openStatusDialog } from "./ui/status-panel";
@@ -28,6 +30,8 @@ import { openUsbDialog } from "./ui/usb-dialog";
 import { openWispDialog } from "./ui/wisp-dialog";
 import "./style.css";
 
+initI18n();
+
 const newTabBtn = document.querySelector<HTMLButtonElement>("#new-tab")!;
 const clearDataBtn = document.querySelector<HTMLButtonElement>("#clear-data")!;
 const keysBtn = document.querySelector<HTMLButtonElement>("#keys-btn")!;
@@ -37,6 +41,7 @@ const settingsDevicesBtn = document.querySelector<HTMLButtonElement>("#settings-
 const audioBtn = document.querySelector<HTMLButtonElement>("#audio-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const settingsMachineBtn = document.querySelector<HTMLButtonElement>("#settings-machine-btn")!;
+const settingsLocaleBtn = document.querySelector<HTMLButtonElement>("#settings-locale-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
 const backupMenuBtn = document.querySelector<HTMLButtonElement>("#backup-menu-btn")!;
 const backupDialog = document.querySelector<HTMLDialogElement>("#backup-op")!;
@@ -109,6 +114,7 @@ settingsBtn.addEventListener("click", () => {
   }
 });
 settingsMachineBtn.addEventListener("click", () => machinePanel.open());
+settingsLocaleBtn.addEventListener("click", openLocaleDialog);
 settingsDialog.addEventListener(
   "click",
   (e) => {
@@ -146,7 +152,7 @@ backupBtn.addEventListener("click", () => {
   if (!session) return;
   const active = session;
   setBackupBusy(true);
-  setSettingsMsg("正在备份…");
+  setSettingsMsg(t("main.backupBusy"));
   void (async () => {
     try {
       const blob = await exportBackup(active);
@@ -158,9 +164,9 @@ backupBtn.addEventListener("click", () => {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setSettingsMsg("备份已下载");
+      setSettingsMsg(t("main.backupDone"));
     } catch (err) {
-      setSettingsMsg(`备份失败：${(err as Error).message}`, true);
+      setSettingsMsg(t("main.backupFailed", { error: (err as Error).message }), true);
     } finally {
       setBackupBusy(false);
     }
@@ -181,15 +187,15 @@ backupFile.addEventListener("change", () => {
   void (async () => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      if (!confirm("导入将覆盖当前配置和终端数据，并重新加载页面，是否继续？")) {
+      if (!confirm(t("main.importConfirm"))) {
         setBackupBusy(false);
         return;
       }
-      setSettingsMsg("正在导入…");
+      setSettingsMsg(t("main.importBusy"));
       await importBackup(active, bytes);
       location.reload();
     } catch (err) {
-      setSettingsMsg(`导入失败：${(err as Error).message}`, true);
+      setSettingsMsg(t("main.importFailed", { error: (err as Error).message }), true);
       setBackupBusy(false);
     }
   })();
@@ -231,7 +237,7 @@ displayBtn.addEventListener("click", toggleDisplay);
 settingsDisplayBtn.addEventListener("click", toggleDisplay);
 
 clearDataBtn.addEventListener("click", () => {
-  if (!confirm("Clear terminal data? Saved files and changes in the terminal disk will be deleted, and the page will reload.")) return;
+  if (!confirm(t("main.clearConfirm"))) return;
   clearDataBtn.disabled = true;
   void (async () => {
     try {
@@ -239,7 +245,7 @@ clearDataBtn.addEventListener("click", () => {
       location.reload();
     } catch (err) {
       console.error(err);
-      setStatusError(`failed to clear data: ${(err as Error).message}`);
+      setStatusError(t("main.clearFailed", { error: (err as Error).message }));
       clearDataBtn.disabled = false;
     }
   })();
@@ -272,14 +278,14 @@ async function boot(): Promise<void> {
     const audioSettings = loadAudioSettings();
     const deviceSettings = loadDeviceSettings();
     const machineSettings = loadMachineSettings();
-    bootScreen.status("正在准备数据盘…");
+    bootScreen.status(t("main.preparingDisk"));
     const dataDiskBackend = await prepareDataDisk({
       onProgress: (done, total) => {
         if (total > 0) {
           const ratio = done / total;
-          bootScreen.status(`正在迁移数据盘 ${Math.round(ratio * 100)}%`, ratio * 100);
+          bootScreen.status(t("main.migratingDiskPercent", { percent: Math.round(ratio * 100) }), ratio * 100);
         } else {
-          bootScreen.status("正在迁移数据盘…");
+          bootScreen.status(t("main.migratingDisk"));
         }
       },
     });
@@ -313,15 +319,16 @@ async function boot(): Promise<void> {
     try {
       let config = await loadKeysConfig(session);
       if (config === null) {
-        await saveKeysConfig(session, DEFAULT_CONFIG);
-        config = DEFAULT_CONFIG;
+        const defaultConfig = defaultConfigText();
+        await saveKeysConfig(session, defaultConfig);
+        config = defaultConfig;
       }
       applyShortcutConfig(config);
     } catch (err) {
       console.warn("[webterm] could not initialize ~/.webterm/webterm.properties:", err);
     }
     void session.exited.then((res) => {
-      setStatus(`kernel exited (${res.kind}, code ${res.code})`);
+      setStatus(t("main.kernelExited", { kind: res.kind, code: res.code }));
       newTabBtn.disabled = true;
       displayBtn.disabled = true;
       settingsDisplayBtn.disabled = true;
@@ -411,7 +418,7 @@ async function boot(): Promise<void> {
     await tabs.createTab();
   } catch (err) {
     console.error(err);
-    const msg = `boot failed: ${(err as Error).message}`;
+    const msg = t("main.bootFailed", { error: (err as Error).message });
     bootScreen.fail(msg);
     setStatus(msg);
   }

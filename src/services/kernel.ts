@@ -30,6 +30,7 @@ import {
 } from "unkernel";
 import { clampVolume } from "../domain/audio";
 import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings } from "../domain/devices";
+import { t } from "../domain/i18n";
 import { DEFAULT_MACHINE_SETTINGS, normalizeMachineSettings, resolveMemoryMiB, type MachineSettings } from "../domain/machine";
 import { createVolumeSink, type AudioBootOptions } from "./audio";
 import { resetAllDataDisks, type DataDiskBackend } from "./data-disk";
@@ -417,7 +418,7 @@ export class KernelSession {
     const kernel = this.kernel as typeof this.kernel & {
       exportDisk?: (index: number) => Promise<{ size: number; blocks: number; parts: BlobPart[] }>;
     };
-    if (!kernel.exportDisk) throw new Error("当前内核不支持导出数据盘");
+    if (!kernel.exportDisk) throw new Error(t("kernel.exportUnsupported"));
     return kernel.exportDisk(0);
   }
 

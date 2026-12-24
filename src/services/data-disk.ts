@@ -6,6 +6,7 @@ import {
   type DataDiskBackend,
   type DataDiskInfo,
 } from "unkernel";
+import { t } from "../domain/i18n";
 import type { DataJob, DataJobMessage } from "./data-worker";
 
 export type { DataDiskBackend };
@@ -26,7 +27,7 @@ function runDataJob<T>(job: DataJob, { onProgress }: DataJobOptions = {}): Promi
       else if (m.t === "done") resolve(m.value as T);
       else reject(Object.assign(new Error(m.message), { name: m.name }));
     };
-    worker.onerror = (e) => reject(new Error(e.message || "数据盘任务失败"));
+    worker.onerror = (e) => reject(new Error(e.message || t("dataDisk.jobFailed")));
     if (job.op === "import") {
       const copy = job.bytes.slice();
       worker.postMessage({ ...job, bytes: copy }, [copy.buffer]);

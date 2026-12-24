@@ -3,6 +3,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { ImageAddon } from "@xterm/addon-image";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebglAddon } from "@xterm/addon-webgl";
+import { t } from "../domain/i18n";
 import type { KernelSession, Pty } from "../services/kernel";
 
 const THEME = {
@@ -102,7 +103,7 @@ export class TerminalTabs {
         el.className = `tab${tab === this.active ? " active" : ""}`;
         el.role = "tab";
         el.tabIndex = 0;
-        el.innerHTML = `<span class="label"></span><button class="close" title="Close tab">×</button>`;
+        el.innerHTML = `<span class="label"></span><button class="close" title="${t("common.closeTab")}">×</button>`;
         el.querySelector(".label")!.textContent = tab.name;
         el.addEventListener("click", () => this.selectTab(tab));
         el.addEventListener("keydown", (e) => {
@@ -157,7 +158,7 @@ export class TerminalTabs {
         });
       }
     } catch (err) {
-      if (!tab.closing) tab.term.writeln(`\r\n[connection error: ${(err as Error).message}]`);
+      if (!tab.closing) tab.term.writeln(`\r\n${t("tabs.connectionError", { error: (err as Error).message })}`);
     }
     if (tab.outputReader === reader) tab.outputReader = null;
     if (!tab.closing) this.closeTab(tab);
@@ -191,7 +192,7 @@ export class TerminalTabs {
     await document.fonts.load('14px "Webterm Mono"').catch(() => {});
     const tab: Tab = {
       id,
-      name: `Term #${id}`,
+      name: t("tabs.term", { id }),
       term: new Terminal({
         allowProposedApi: true,
         cursorBlink: true,
@@ -246,7 +247,7 @@ export class TerminalTabs {
     });
 
     tab.term.onTitleChange((title) => {
-      tab.name = title.trim() || `Term #${id}`;
+      tab.name = title.trim() || t("tabs.term", { id });
       this.renderTabs();
     });
 
@@ -301,7 +302,7 @@ export class TerminalTabs {
       tab.pty.resize(tab.term.cols, tab.term.rows);
       void this.pumpOutput(tab, pty);
     } catch (err) {
-      tab.term.writeln(`\r\n[failed to start shell: ${(err as Error).message}]`);
+      tab.term.writeln(`\r\n${t("tabs.shellFailed", { error: (err as Error).message })}`);
     }
   }
 }
