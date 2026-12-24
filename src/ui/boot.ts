@@ -1,4 +1,6 @@
+import { animate, stagger } from "animejs";
 import type { BootProgress } from "../services/kernel";
+import { prefersReducedMotion } from "./motion";
 
 const RING_LEN = 2 * Math.PI * 26;
 
@@ -28,6 +30,15 @@ export class BootScreen {
       onRetry();
     });
     this.el.append(this.retry);
+    if (!prefersReducedMotion()) {
+      animate(this.el.querySelectorAll(".boot-gauge, .boot-text, .boot-log"), {
+        opacity: [0, 1],
+        y: [8, 0],
+        duration: 260,
+        delay: stagger(70),
+        ease: "outCubic",
+      });
+    }
   }
 
   status(text: string, pct: number | null = null): void {
@@ -79,7 +90,22 @@ export class BootScreen {
     this.logStopped = true;
     this.set(100, "alpine ready");
     this.el.classList.add("done");
-    setTimeout(() => this.el.remove(), 350);
+    const finish = (): void => {
+      this.el.style.opacity = "";
+      this.el.style.transform = "";
+      this.el.remove();
+    };
+    if (prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    animate(this.el, {
+      opacity: [1, 0],
+      scale: [1, 1.02],
+      duration: 300,
+      ease: "inQuad",
+      onComplete: finish,
+    });
   }
 
   fail(msg: string): void {

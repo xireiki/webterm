@@ -1,5 +1,6 @@
 import { errorText } from "../domain/format";
 import { bindDialog, createDialogHeader } from "./dialog";
+import { closeDialog } from "./motion";
 
 let segmentedId = 0;
 
@@ -201,7 +202,7 @@ export function openDialogForm(
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.textContent = "取消";
-  cancel.addEventListener("click", () => dialog.close());
+  cancel.addEventListener("click", () => closeDialog(dialog));
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "primary";
@@ -216,7 +217,7 @@ export function openDialogForm(
     void (async () => {
       try {
         await onSubmit();
-        dialog.close();
+        closeDialog(dialog);
       } catch (err) {
         error.textContent = errorText(err);
         submit.disabled = false;

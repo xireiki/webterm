@@ -1565,11 +1565,9 @@ body {
   justify-content: center;
   gap: 14px;
   background: var(--bg);
-  transition: opacity 0.3s ease;
 }
 
 #boot.done {
-  opacity: 0;
   pointer-events: none;
 }
 

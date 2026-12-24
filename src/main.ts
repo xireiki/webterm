@@ -14,6 +14,7 @@ import { loadWispServers } from "./services/wisp";
 import { openAudioDialog } from "./ui/audio-dialog";
 import { BootScreen } from "./ui/boot";
 import { bindDialog } from "./ui/dialog";
+import { closeDialog } from "./ui/motion";
 import { openDevicesDialog } from "./ui/devices-dialog";
 import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
@@ -113,7 +114,7 @@ settingsDialog.addEventListener(
   (e) => {
     const btn = (e.target as Element).closest("button");
     if (!btn || !btn.matches("#settings-display-btn, #clear-data")) return;
-    settingsDialog.close();
+    closeDialog(settingsDialog);
   },
   true,
 );

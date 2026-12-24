@@ -1,6 +1,7 @@
 import type { DeviceSettings } from "../domain/devices";
 import type { AudioInState, CameraState } from "../services/kernel";
 import { bindDialog, createDialogHeader } from "./dialog";
+import { closeDialog } from "./motion";
 import { switchField } from "./form";
 
 export interface DeviceStates {
@@ -145,7 +146,7 @@ export function openDevicesDialog(options: DevicesDialogOptions): void {
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.textContent = "关闭";
-  cancel.addEventListener("click", () => dialog.close());
+  cancel.addEventListener("click", () => closeDialog(dialog));
   const save = document.createElement("button");
   save.type = "button";
   save.className = "primary";

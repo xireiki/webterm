@@ -1,3 +1,5 @@
+import { animateDialogOpen, closeDialog } from "./motion";
+
 const bound = new WeakSet<HTMLDialogElement>();
 
 export function createDialogHeader(title: string, hint?: string): HTMLElement {
@@ -29,8 +31,15 @@ export function createDialogHeader(title: string, hint?: string): HTMLElement {
 export function bindDialog(dialog: HTMLDialogElement): void {
   if (bound.has(dialog)) return;
   bound.add(dialog);
+  dialog.addEventListener("toggle", () => {
+    if (dialog.open) animateDialogOpen(dialog);
+  });
+  dialog.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeDialog(dialog);
+  });
   dialog.addEventListener("click", (e) => {
     const target = e.target as Element;
-    if (target === dialog || target.closest(".dialog-close")) dialog.close();
+    if (target === dialog || target.closest(".dialog-close")) closeDialog(dialog);
   });
 }
