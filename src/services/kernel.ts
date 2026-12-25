@@ -18,9 +18,13 @@ import {
   type ExecOptions,
   type ExecResult,
   type ExitResult,
+  type FsSource,
+  type HostCommand,
   type InputState,
   type InstanceStats,
   type KernelHandle,
+  type Mount,
+  type MountOptions,
   type Pty,
   type PtyOptions,
   type Subprocess,
@@ -393,6 +397,14 @@ export class KernelSession {
 
   spawnPipes(file: string, args: readonly string[], opts: { user?: string } = {}): Promise<Subprocess> {
     return this.kernel.spawn(file, args, { pty: false, user: opts.user });
+  }
+
+  mount(path: string, fs: FsSource, opts?: MountOptions): Promise<Mount> {
+    return this.kernel.mount(path, fs, opts);
+  }
+
+  addCommand(name: string, handler: HostCommand, opts?: { timeout?: number }): Promise<void> {
+    return this.kernel.addCommand(name, handler, opts);
   }
 
   spawnShell(opts: PtyOptions): Promise<Pty> {

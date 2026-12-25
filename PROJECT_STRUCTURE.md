@@ -69,6 +69,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `distro-cache.ts`：镜像与内核缓存元数据校验、缓存文件名生成、`CachedDistroBlockDevice` 只读块设备适配。
 - `format.ts`：字节大小格式化 `formatSize`、错误消息提取 `errorText`。
 - `i18n.ts`：中英文词典、`MessageKey` 类型、语言检测/规范化、当前语言状态与 `t(key, vars)` 插值。`zh` 作为 key 类型来源，`en` 必须覆盖全部 key。
+- `host-mounts.ts`：宿主机挂载目录规范化与校验、默认挂载目录推导、目标目录冲突检查。
 - `keys-config.ts`：Termux `extra-keys` 配置解析、默认键位、默认配置文件文本、按键到终端字节序列转换、`CTRL`/`ALT` 修饰键处理。
 - `machine.ts`：CPU、内存、JIT、详细日志、自动更新、swap、内核命令行设置及规范化；内存档位与自动内存标签。
 - `paths.ts`：路径拼接、父目录、文件名、名称合法性校验。
@@ -83,6 +84,8 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `data-worker.ts`：Web Worker 中执行数据盘迁移、OPFS 导入、清理旧块并向主线程回报进度/结果。
 - `disk.ts`：`DiskService`。通过 guest 内 shell 命令实现列目录、读写文件、删除、重命名、mkdir、chmod、chown、lsattr/chattr、流式写入/读取、上传下载。ACL 通过部署在 guest `/tmp/.kwfs` 的辅助程序读写扩展属性。
 - `guest-config.ts`：读取和保存 guest 内 `~/.webterm/webterm.properties`。
+- `host-fs.ts`：把 `FileSystemDirectoryHandle` 适配为 unkernel `Fs`，实现宿主机文件夹的读取、写入、创建、删除、重命名和截断。
+- `host-mounts.ts`：宿主机文件夹映射服务。通过 IndexedDB 保存目录句柄与挂载配置，查询和请求浏览器权限，启动后自动挂载，注册 guest `kwmount` 命令并处理挂载状态。
 - `audio.ts`：音频设置 localStorage 读写、音量 `SoundSink` 包装。
 - `devices.ts`：设备设置 localStorage 读写。
 - `machine.ts`：机器配置 localStorage 读写。
@@ -115,6 +118,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `tailscale.ts`：Tailscale 状态图标标题、状态文本、登录链接弹窗。
 - `keys.ts`：移动端快捷按键栏、Termux 配置文件编辑弹窗、`CTRL`/`ALT` 一次性修饰输入转换。
 - `keyboard-panel.ts`：快捷键设置弹窗，键盘图上的按键点击切换是否交给浏览器处理。
+- `host-mounts.ts`：宿主机文件夹设置弹窗，选择文件夹、设置挂载目录与只读模式，查看状态并执行授权、挂载、卸载和移除。
 
 ### `public/`
 
@@ -134,6 +138,7 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - `tests/devices.test.mjs`：设备设置规范化。
 - `tests/distro-cache.test.mjs`：缓存元数据校验、文件名、只读块设备读取。
 - `tests/domain.test.mjs`：ACL、快捷按键配置、路径工具、Tailscale 校验。
+- `tests/host-mounts.test.mjs`：宿主机挂载目录校验与 `host-fs.ts` 读写逻辑。
 - `tests/i18n.test.mjs`：语言检测、翻译切换与插值、错误本地化、`index.html` 静态翻译 key 完整性。
 - `tests/machine.test.mjs`：机器配置规范化与内存档位。
 - 测试通过 `node --test tests/*.test.mjs` 直接加载 `src/domain/*.ts`。Node 直接加载 TS 时相对导入必须带 `.ts` 扩展名，因此 `domain` 中依赖 `i18n.ts` 的文件使用了显式 `.ts` 导入与 `// @ts-expect-error` 注释。
@@ -149,9 +154,10 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 5. `prepareDataDisk()` 决定数据盘后端并可能迁移旧 IndexedDB 数据到 OPFS，期间更新启动屏进度。
 6. `KernelSession.boot()` 打开缓存内核/镜像，优先从 OPFS 缓存启动，失败回退下载最新 release；创建内核与音频/摄像头/麦克风/显示等设备。
 7. 初始化 guest 用户为 `term`，按需后台刷新镜像/内核缓存。
-8. 加载或创建 guest `~/.webterm/webterm.properties`，应用快捷按键配置。
-9. `renderReadyStatus()` 启用顶栏按钮，注册各设置/工具对话框入口。
-10. `TerminalTabs` 创建并打开首个 shell 标签页。内核退出回调会禁用相关按钮并断开图形显示。
+8. 创建会话后挂载宿主机文件夹服务：注册 `kwmount` 命令并自动挂载已授权映射。
+9. 加载或创建 guest `~/.webterm/webterm.properties`，应用快捷按键配置。
+10. `renderReadyStatus()` 启用顶栏按钮，注册各设置/工具对话框入口。
+11. `TerminalTabs` 创建并打开首个 shell 标签页。内核退出回调会禁用相关按钮并断开图形显示。
 
 ### 输入与终端
 
@@ -169,6 +175,13 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - 所有操作通过 `DiskService` 调用 `KernelSession.exec` / `spawnPipes` 在 guest 内以 root 执行。
 - ACL 编解码由 `src/domain/acl.ts` 负责，扩展属性读写由 guest `/tmp/.kwfs` 完成。
 - 图片按 blob 预览，文本限制 512 KiB 预览/编辑，二进制文件拒绝编辑。
+
+### 宿主机文件夹
+
+- 设置中的“挂载文件夹”通过 File System Access API 的 `showDirectoryPicker` 选择宿主机目录，目录句柄与挂载配置保存在 IndexedDB `webterm-host-mounts`。
+- `HostMountService` 维护权限和挂载状态，挂载前在 guest 中创建目标目录，然后调用 `KernelSession.mount`；`createHostFs` 将目录句柄适配为 unkernel `Fs`，通过 9p 提供读写。
+- `kwmount` 由 unkernel `addCommand` 注册到 guest `/run/kw/bin/kwmount`，支持列出、挂载、卸载和帮助。
+- 宿主机文件夹映射不进入 `.webterm` 备份；刷新后如权限变为未授权，需要用户在设置中重新授权。
 
 ### 备份与恢复
 
@@ -195,12 +208,14 @@ src/main.ts    入口组装：连接服务与界面，管理启动流程和生�
 - 数据盘：优先 OPFS，无法使用时回退 IndexedDB，由 `unkernel` 管理；首次准备时自动迁移旧 IndexedDB 数据盘。
 - 镜像缓存：OPFS 目录 `webterm-distro`。
 - 内核缓存：OPFS 目录 `webterm-kernel`。
+- 宿主机挂载：IndexedDB 数据库 `webterm-host-mounts` 中的目录句柄与挂载配置，不进入 `.webterm` 备份。
 - Service Worker 缓存：`webterm-shell-v2`。
 
 ### guest 文件
 
 - `~/.webterm/webterm.properties`：Termux 风格快捷按键配置。
 - `/tmp/.kwfs`：运行时写入的 ACL 辅助程序。
+- `/run/kw/bin/kwmount`：unkernel 提供的宿主机命令入口，用于管理已配置的宿主机文件夹挂载。
 
 ## 常见修改入口
 

@@ -8,6 +8,7 @@ import { isBrowserKey, loadBrowserKeys, saveBrowserKeys } from "./services/brows
 import { prepareDataDisk } from "./services/data-disk";
 import { loadDeviceSettings, saveDeviceSettings } from "./services/devices";
 import { loadKeysConfig, saveKeysConfig } from "./services/guest-config";
+import { HostMountService } from "./services/host-mounts";
 import { KernelSession, type TailscaleBoot } from "./services/kernel";
 import { loadLocale, saveLocale } from "./services/locale";
 import { loadMachineSettings, saveMachineSettings } from "./services/machine";
@@ -23,6 +24,7 @@ import { openDevicesDialog } from "./ui/devices-dialog";
 import { GraphicsView } from "./ui/display";
 import { initFiles, openDiskBrowser } from "./ui/files";
 import { initI18n, openLocaleDialog } from "./ui/i18n";
+import { openHostMountsDialog } from "./ui/host-mounts";
 import { applyInputModifiers, applyShortcutConfig, initShortcutBar } from "./ui/keys";
 import { openKeyboardPanel } from "./ui/keyboard-panel";
 import { initMachinePanel } from "./ui/machine-panel";
@@ -46,6 +48,7 @@ const settingsDevicesBtn = document.querySelector<HTMLButtonElement>("#settings-
 const audioBtn = document.querySelector<HTMLButtonElement>("#audio-btn")!;
 const settingsBtn = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const settingsMachineBtn = document.querySelector<HTMLButtonElement>("#settings-machine-btn")!;
+const settingsHostMountsBtn = document.querySelector<HTMLButtonElement>("#settings-host-mounts-btn")!;
 const settingsLocaleBtn = document.querySelector<HTMLButtonElement>("#settings-locale-btn")!;
 const aboutBtn = document.querySelector<HTMLButtonElement>("#about-btn")!;
 const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-op")!;
@@ -59,6 +62,7 @@ const bootScreen = new BootScreen(() => void boot());
 let session: KernelSession | null = null;
 let tabs: TerminalTabs | null = null;
 const graphics = new GraphicsView(() => tabs?.focusActive(), (event) => isBrowserKey(event.code));
+const hostMounts = new HostMountService();
 const machinePanel = initMachinePanel({
   settings: loadMachineSettings(),
   autoMemoryMiB: autoMemoryMiB().mib,
@@ -120,6 +124,7 @@ settingsBtn.addEventListener("click", () => {
   }
 });
 settingsMachineBtn.addEventListener("click", () => machinePanel.open());
+settingsHostMountsBtn.addEventListener("click", () => openHostMountsDialog(hostMounts));
 settingsLocaleBtn.addEventListener("click", openLocaleDialog);
 aboutBtn.addEventListener("click", openAboutDialog);
 keyboardBtn.addEventListener("click", () =>
@@ -318,6 +323,9 @@ async function boot(): Promise<void> {
       dataDiskBackend,
     );
     session = s;
+    void hostMounts.attach(s).catch((err) => {
+      console.warn("[webterm] failed to initialize host mounts:", err);
+    });
     graphics.attach(s);
     clearInterval(displayTimer);
     displayTimer = window.setInterval(() => {
